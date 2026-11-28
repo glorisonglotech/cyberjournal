@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-label="Request and response diagram showing the browser sending a JSON request through an intercepting proxy to the Juice Shop API, editing one field, and reading the JSON response.">
+  <rect width="1200" height="620" fill="#08080a"/>
+  <g stroke="#1b1b20" stroke-width="1">
+    <path d="M0 96h1200M0 210h1200M0 330h1200M0 450h1200M0 540h1200"/>
+    <path d="M150 0v620M350 0v620M550 0v620M750 0v620M950 0v620M1150 0v620"/>
+  </g>
+
+  <text x="48" y="52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" letter-spacing="3.2" fill="#5a5a63">GLORISON CYBER JOURNAL</text>
+  <text x="1152" y="52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" letter-spacing="2.2" fill="#4d8a68">FIG. A3 — ONE REQUEST, ONE VARIABLE</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+    <rect x="48" y="120" width="196" height="152" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="66" y="148" font-size="11" letter-spacing="1.5" fill="#8b8b93">1 · BROWSER</text>
+    <text x="66" y="176" font-size="11.5" fill="#6a6a73">user clicks</text>
+    <text x="66" y="198" font-size="11.5" fill="#6a6a73">"Track order"</text>
+    <text x="66" y="226" font-size="11.5" fill="#4d8a68">GET /rest/track</text>
+    <text x="66" y="248" font-size="11.5" fill="#8b8b93">-result?id=…</text>
+
+    <rect x="330" y="120" width="312" height="300" fill="#0b0b0e" stroke="#2b2b32"/>
+    <rect x="330" y="120" width="312" height="38" fill="#101014" stroke="#2b2b32"/>
+    <text x="348" y="145" font-size="11" letter-spacing="1.5" fill="#8b8b93">2 · PROXY (BURP) · REPEATER</text>
+    <text x="348" y="186" font-size="11" fill="#6a6a73">GET /rest/track-result?id=fe01</text>
+    <text x="348" y="206" font-size="11" fill="#6a6a73">Host: 127.0.0.1:3000</text>
+    <text x="348" y="226" font-size="11" fill="#6a6a73">Cookie: token=eyJ…</text>
+    <text x="348" y="246" font-size="11" fill="#6a6a73">Accept: application/json</text>
+    <path d="M348 266h276" stroke="#2b2b32"/>
+    <text x="348" y="292" font-size="11" fill="#4d8a68">EDIT ONLY THE VALUE</text>
+    <text x="348" y="314" font-size="11" fill="#a05a5d">id=fe01 → id=&lt;payload&gt;</text>
+    <path d="M348 334h276" stroke="#2b2b32"/>
+    <text x="348" y="360" font-size="10.5" fill="#6a6a73">Send. Read status first, then body.</text>
+    <text x="348" y="382" font-size="10.5" fill="#6a6a73">Save the request before moving on.</text>
+    <text x="348" y="404" font-size="10.5" fill="#6a6a73">One variable per send = a clean cause.</text>
+
+    <rect x="704" y="120" width="196" height="152" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="722" y="148" font-size="11" letter-spacing="1.5" fill="#8b8b93">3 · API</text>
+    <text x="722" y="176" font-size="11.5" fill="#6a6a73">Express handler</text>
+    <text x="722" y="198" font-size="11.5" fill="#6a6a73">builds SQL</text>
+    <text x="722" y="226" font-size="11.5" fill="#a05a5d">no ownership</text>
+    <text x="722" y="248" font-size="11.5" fill="#a05a5d">check</text>
+
+    <rect x="944" y="120" width="208" height="152" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="962" y="148" font-size="11" letter-spacing="1.5" fill="#8b8b93">4 · RESPONSE</text>
+    <text x="962" y="176" font-size="11.5" fill="#4d8a68">200 OK</text>
+    <text x="962" y="198" font-size="11.5" fill="#8b8b93">{"status":"success"}</text>
+    <text x="962" y="220" font-size="11.5" fill="#8b8b93">{"data":[…]}</text>
+    <text x="962" y="246" font-size="10.5" fill="#6a6a73">or 500 + SQL error</text>
+
+    <g stroke="#4d8a68" stroke-width="1.4" fill="none">
+      <path d="M244 170h78"/><path d="M322 170l-9-5v10z" fill="#4d8a68"/>
+      <path d="M642 170h54"/><path d="M696 170l-9-5v10z" fill="#4d8a68"/>
+      <path d="M900 170h36"/><path d="M936 170l-9-5v10z" fill="#4d8a68"/>
+    </g>
+
+    <rect x="48" y="462" width="540" height="106" fill="#0c1410" stroke="#25402f"/>
+    <text x="66" y="488" font-size="10.5" letter-spacing="1.5" fill="#4d8a68">WHAT TO RECORD IN THE NOTES</text>
+    <text x="66" y="512" font-size="11.5" fill="#8b8b93">method · path · parameter · payload · status · first 200 chars of body</text>
+    <text x="66" y="534" font-size="11.5" fill="#8b8b93">then the root cause in one sentence and the fix in one sentence.</text>
+    <text x="66" y="556" font-size="11.5" fill="#6a6a73">if the step cannot be repeated from these six fields, it is not finished.</text>
+
+    <rect x="620" y="462" width="532" height="106" fill="#120d0e" stroke="#3a2a2c"/>
+    <text x="638" y="488" font-size="10.5" letter-spacing="1.5" fill="#a05a5d">COMMON BEGINNER MISTAKES</text>
+    <text x="638" y="512" font-size="11.5" fill="#8a6a6b">changing five things at once · trusting the UI's disabled fields</text>
+    <text x="638" y="534" font-size="11.5" fill="#8a6a6b">ignoring the response status · forgetting the Authorization header</text>
+    <text x="638" y="556" font-size="11.5" fill="#8a6a6b">pasting a payload that solved a different Juice Shop version</text>
+  </g>
+</svg>

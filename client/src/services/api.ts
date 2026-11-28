@@ -36,13 +36,15 @@ export const api = axios.create({
 /**
  * Uploaded covers and screenshots are stored as `/uploads/...` on the API
  * host. When the frontend is on another origin those relative paths would
- * point at Netlify, so resolve them against the API origin.
+ * point at Netlify, so resolve them against the API origin. Anything else
+ * (`/covers`, `/diagrams`, packaged static assets) is shipped with the client
+ * and must keep pointing at the frontend origin.
  */
 export function assetUrl(path?: string | null) {
   if (!path) return "";
   if (/^(https?:)?\/\//i.test(path) || path.startsWith("data:")) return path;
-  if (!API_ORIGIN) return path;
-  return `${API_ORIGIN}${path.startsWith("/") ? "" : "/"}${path}`;
+  if (!API_ORIGIN || !path.startsWith("/uploads/")) return path;
+  return `${API_ORIGIN}${path}`;
 }
 
 export function errorMessage(error: unknown): string {

@@ -21,7 +21,7 @@ export function buildTutorials(rows) {
       skills,
       tags,
       toolsUsed: tools,
-      coverImage: "",
+      coverImage: `/covers/${slug}.svg`,
       featured: false,
       publishedAt: `${publishedAt}T09:00:00.000Z`,
       seoTitle: title.slice(0, 70),
@@ -31,10 +31,23 @@ export function buildTutorials(rows) {
   );
 }
 
-/* slug, title, excerpt, platform, difficulty, os, category, skills, tags, tools, publishedAt */
+/* slug, title, excerpt, platform, difficulty, os, category, skills, tags, tools, publishedAt, isSample */
 export function buildWriteups(rows) {
   return rows.map(
-    ([slug, title, excerpt, platform, difficulty, os, categorySlug, skills, tags, tools, publishedAt]) => ({
+    ([
+      slug,
+      title,
+      excerpt,
+      platform,
+      difficulty,
+      os,
+      categorySlug,
+      skills,
+      tags,
+      tools,
+      publishedAt,
+      isSample = true,
+    ]) => ({
       slug,
       title,
       excerpt,
@@ -47,14 +60,14 @@ export function buildWriteups(rows) {
       skills,
       tags,
       toolsUsed: tools,
-      coverImage: "",
+      coverImage: `/covers/${slug}.svg`,
       featured: false,
       publishedAt: `${publishedAt}T08:00:00.000Z`,
       seoTitle: title.slice(0, 70),
       seoDescription: excerpt.slice(0, 170),
-      // Platform write-ups are methodology records with redacted values, so the
-      // interface labels them as demonstrations rather than verified solves.
-      isSample: true,
+      // Platform write-ups default to demonstration records with redacted
+      // values; a fully reproduced series can opt out with the final flag.
+      isSample,
     }),
   );
 }

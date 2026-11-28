@@ -101,7 +101,7 @@ function CopyButton({ text }: { text: string }) {
           setCopied(false);
         }
       }}
-      aria-label={copied ? "Copied" : "Copy command"}
+      aria-label={copied ? "Copied" : "Copy code"}
     >
       {copied ? <Check size={14} /> : <Copy size={14} />}
       {copied ? "Copied" : "Copy"}
@@ -157,7 +157,7 @@ function Callout({ kind, children }: { kind: CalloutKind; children: ReactNode })
   );
 }
 
-function ZoomableImage({ src, alt }: { src?: string; alt?: string }) {
+function ZoomableImage({ src, alt, caption }: { src?: string; alt?: string; caption?: string }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -173,14 +173,20 @@ function ZoomableImage({ src, alt }: { src?: string; alt?: string }) {
   const resolved = assetUrl(src);
 
   return (
-    <>
+    <figure className="my-8">
       <button
         type="button"
-        className="group relative my-8 block w-full cursor-zoom-in overflow-hidden rounded-sm border border-rule bg-paper"
+        className="group relative block w-full cursor-zoom-in overflow-hidden rounded-sm border border-rule bg-paper"
         onClick={() => setOpen(true)}
-        aria-label={`Enlarge image: ${alt || "screenshot"}`}
+        aria-label={`Enlarge image: ${alt || caption || "screenshot"}`}
       >
-        <img src={resolved} alt={alt || ""} loading="lazy" className="w-full" />
+        <img
+          src={resolved}
+          alt={alt || ""}
+          loading="lazy"
+          decoding="async"
+          className="h-auto w-full"
+        />
         <span className="absolute right-3 bottom-3 rounded-sm bg-ink/90 px-2.5 py-1 text-[13px] font-medium text-bone-dim opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           Zoom
         </span>
@@ -204,7 +210,8 @@ function ZoomableImage({ src, alt }: { src?: string; alt?: string }) {
           <img src={resolved} alt={alt || ""} />
         </div>
       )}
-    </>
+      {caption && <figcaption className="figure-caption">{caption}</figcaption>}
+    </figure>
   );
 }
 
@@ -233,6 +240,15 @@ function MarkdownLayer({ content }: { content: string }) {
 
           return <code>{children}</code>;
         },
+        // An image on its own line is parsed as a paragraph. The image renderer
+        // returns a <figure>, which cannot legally live inside <p>, so unwrap
+        // image-only paragraphs.
+        p: ({ node, children }) => {
+          const only = node?.children?.length === 1;
+          const first = only ? node?.children?.[0] : undefined;
+          const isImage = first && "tagName" in first && first.tagName === "img";
+          return isImage ? <>{children}</> : <p>{children}</p>;
+        },
         h2: ({ children }) => <h2 id={headingId(nodeText(children))}>{children}</h2>,
         h3: ({ children }) => <h3 id={headingId(nodeText(children))}>{children}</h3>,
         a: ({ href, children }) => {
@@ -246,7 +262,9 @@ function MarkdownLayer({ content }: { content: string }) {
             </a>
           );
         },
-        img: ({ src, alt }) => <ZoomableImage src={src} alt={alt} />,
+        img: ({ src, alt, title }) => (
+          <ZoomableImage src={src} alt={alt} caption={typeof title === "string" ? title : undefined} />
+        ),
       }}
     >
       {content}

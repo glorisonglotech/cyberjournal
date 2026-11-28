@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="1200" height="580" role="img" aria-label="SQL injection diagram: a search term is concatenated into a SQL query, a UNION SELECT adds rows from the Users table, and the JSON response returns email addresses and password hashes.">
+  <rect width="1200" height="580" fill="#08080a"/>
+  <g stroke="#1b1b20" stroke-width="1">
+    <path d="M0 96h1200M0 220h1200M0 340h1200M0 460h1200"/>
+    <path d="M200 0v580M400 0v580M600 0v580M800 0v580M1000 0v580"/>
+  </g>
+  <text x="48" y="52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" letter-spacing="3.2" fill="#5a5a63">GLORISON CYBER JOURNAL</text>
+  <text x="1152" y="52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" letter-spacing="2.2" fill="#4d8a68">FIG. A8 — UNION INJECTION</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
+    <rect x="48" y="126" width="330" height="154" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="66" y="154" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">1 · INPUT</text>
+    <text x="66" y="182" fill="#8b8b93">GET /rest/products/search?q=</text>
+    <text x="66" y="206" fill="#a05a5d">')) UNION SELECT …--</text>
+    <text x="66" y="234" fill="#6a6a73">the quote closes the string;</text>
+    <text x="66" y="256" fill="#6a6a73">-- comments out the rest.</text>
+
+    <rect x="436" y="126" width="424" height="154" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="454" y="154" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">2 · QUERY THE SERVER BUILDS</text>
+    <text x="454" y="182" fill="#8b8b93">SELECT * FROM Products</text>
+    <text x="454" y="204" fill="#8b8b93">WHERE name LIKE '%</text>
+    <text x="454" y="226" fill="#a05a5d">')) UNION SELECT id,email,</text>
+    <text x="454" y="248" fill="#a05a5d">password,'4','5','6','7','8','9'</text>
+    <text x="454" y="268" fill="#a05a5d">FROM Users--</text>
+
+    <rect x="918" y="126" width="234" height="154" fill="#120d0e" stroke="#3a2a2c"/>
+    <text x="936" y="154" font-size="10.5" letter-spacing="1.4" fill="#a05a5d">3 · RESPONSE</text>
+    <text x="936" y="182" fill="#8a6a6b">200 OK</text>
+    <text x="936" y="204" fill="#8a6a6b">[{"id":1,"name":</text>
+    <text x="936" y="226" fill="#8a6a6b">"admin@juice-sh.op",</text>
+    <text x="936" y="248" fill="#8a6a6b">"description":"0192…"}]</text>
+    <text x="936" y="270" fill="#6a6a73">hashes, not plaintext</text>
+
+    <g stroke="#4d8a68" stroke-width="1.4" fill="none">
+      <path d="M378 203h50"/><path d="M428 203l-9-5v10z" fill="#4d8a68"/>
+      <path d="M860 203h50"/><path d="M910 203l-9-5v10z" fill="#4d8a68"/>
+    </g>
+
+    <rect x="48" y="324" width="540" height="96" fill="#0c1410" stroke="#25402f"/>
+    <text x="66" y="350" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">COLUMN COUNT FIRST</text>
+    <text x="66" y="376" fill="#8b8b93">The UNION must return the same number of columns as the original SELECT.</text>
+    <text x="66" y="398" fill="#8b8b93">Add literals one by one; the error changes when the count is right.</text>
+
+    <rect x="612" y="324" width="540" height="96" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="630" y="350" font-size="10.5" letter-spacing="1.4" fill="#6a6a73">THE FIX</text>
+    <text x="630" y="376" fill="#8b8b93">db.query("… WHERE name LIKE ?", [`%${q}%`])</text>
+    <text x="630" y="398" fill="#8b8b93">Bind, never concatenate; validate length and character set; do not echo SQL errors.</text>
+
+    <rect x="48" y="450" width="1104" height="82" fill="#101014" stroke="#2b2b32"/>
+    <text x="66" y="476" font-size="10.5" letter-spacing="1.4" fill="#6a6a73">READ THIS AS A BOUNDARY FAILURE</text>
+    <text x="66" y="500" font-size="11.5" fill="#8b8b93">The bug is not the quote character. It is that user text and SQL syntax share one string, so data can become code.</text>
+    <text x="66" y="520" font-size="11" fill="#6a6a73">Every injection class — SQL, NoSQL operator, shell, template, prompt — is the same failure in a different language.</text>
+  </g>
+</svg>

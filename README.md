@@ -173,13 +173,14 @@ Reading time is computed server-side from prose length plus code blocks.
 
 ### The content library
 
-The seed ships **62 entries**: 41 tutorials, 19 platform write-ups, one research
+The seed ships **67 entries**: 41 tutorials, 24 platform write-ups, one research
 analysis and one news analysis.
 
 | Collection | Coverage |
 | --- | --- |
 | Bug bounty (23) | Programmes, reconnaissance, subdomains, content discovery, HTTP, Burp, authentication, access control, SQLi, XSS, CSRF, SSRF, uploads, business logic, APIs, JWT, rate limits, disclosure, validation, report writing, responsible disclosure |
 | Web pentesting (15) | Methodology, WSTG, OWASP Top 10, recon, Nmap, Gobuster/Feroxbuster, Burp workflows, SQLMap, FFUF, HTTP, cookies and sessions, authorisation matrices, server misconfiguration, manual discovery, reporting |
+| OWASP Juice Shop (5) | Complete companion-guide walkthrough: architecture and lab setup, all 118 challenges across 16 categories, root causes and fixes |
 | Existing guides (3) | SQL injection fundamentals, Linux privilege escalation, API security |
 | TryHackMe (7) | Linux fundamentals, OWASP Top 10, Blue, Kenobi, Simple CTF, AD basics, SOC fundamentals |
 | Hack The Box (8) | Starting Point (Meow, Fawn, Dancing, Archetype), Lame, Nibbles, Blue, Forest |
@@ -311,7 +312,7 @@ Requirements for any real deployment:
 
 - `tsc --noEmit` and `vite build` pass; the initial JS bundle is code-split
   (301 kB / 95 kB gzip, with the Markdown + Prism reader and the admin desk loaded on demand).
-- Seeder run against a real MongoDB instance: 62 articles inserted, 0 missing files.
+- Seeder run against a real MongoDB instance: 67 articles inserted, 0 missing files.
 - API exercised end to end: health checks, listing with filters, pagination, search, public stats,
   article detail with related/previous/next, category and tag listings, failed and successful login,
   session check, admin dashboard and list, create draft → publish → public read → delete,

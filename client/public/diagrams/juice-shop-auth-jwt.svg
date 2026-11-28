@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-label="Login and JWT flow: credentials go to the login endpoint, the password hash is compared, the server signs a token containing identity, and later requests trust the token claims.">
+  <rect width="1200" height="600" fill="#08080a"/>
+  <g stroke="#1b1b20" stroke-width="1">
+    <path d="M0 100h1200M0 230h1200M0 360h1200M0 480h1200"/>
+    <path d="M200 0v600M400 0v600M600 0v600M800 0v600M1000 0v600"/>
+  </g>
+  <text x="48" y="52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" letter-spacing="3.2" fill="#5a5a63">GLORISON CYBER JOURNAL</text>
+  <text x="1152" y="52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" letter-spacing="2.2" fill="#4d8a68">FIG. A5 — AUTHENTICATION</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
+    <rect x="48" y="126" width="300" height="120" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="66" y="154" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">1 · CREDENTIALS</text>
+    <text x="66" y="182" fill="#8b8b93">POST /rest/user/login</text>
+    <text x="66" y="204" fill="#8b8b93">{"email":"…","password":"…"}</text>
+    <text x="66" y="228" fill="#6a6a73">SQL login query is built server-side</text>
+
+    <rect x="410" y="126" width="300" height="120" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="428" y="154" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">2 · VERIFY</text>
+    <text x="428" y="182" fill="#8b8b93">SELECT … WHERE email = ?</text>
+    <text x="428" y="204" fill="#8b8b93">bcrypt.compare(plain, hash)</text>
+    <text x="428" y="228" fill="#a05a5d">string concat here = auth bypass</text>
+
+    <rect x="772" y="126" width="380" height="120" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="790" y="154" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">3 · CLAIMS</text>
+    <text x="790" y="182" fill="#8b8b93">{"email":"user@juice-sh.op",</text>
+    <text x="790" y="204" fill="#8b8b93"> "role":"customer","userId":24}</text>
+    <text x="790" y="228" fill="#6a6a73">signed, not encrypted — readable by anyone</text>
+
+    <path d="M360 186h36" stroke="#4d8a68" stroke-width="1.4"/><path d="M400 186l-9-5v10z" fill="#4d8a68"/>
+    <path d="M722 186h36" stroke="#4d8a68" stroke-width="1.4"/><path d="M762 186l-9-5v10z" fill="#4d8a68"/>
+
+    <rect x="48" y="286" width="360" height="150" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="66" y="314" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">4 · TRANSPORT</text>
+    <text x="66" y="342" fill="#8b8b93">Authorization: Bearer eyJ…</text>
+    <text x="66" y="364" fill="#8b8b93">or cookie: token=eyJ…</text>
+    <text x="66" y="392" fill="#6a6a73">Client storage is convenience;</text>
+    <text x="66" y="414" fill="#6a6a73">the server must re-check claims.</text>
+
+    <rect x="444" y="286" width="360" height="150" fill="#0c1410" stroke="#2c4a37"/>
+    <text x="462" y="314" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">5 · AUTHORISE</text>
+    <text x="462" y="342" fill="#8b8b93">userId  ← token.userId</text>
+    <text x="462" y="364" fill="#8b8b93">role    ← token.role</text>
+    <text x="462" y="392" fill="#7d9c88">then scope the query:</text>
+    <text x="462" y="414" fill="#7d9c88">WHERE userId = :tokenUserId</text>
+
+    <rect x="840" y="286" width="312" height="150" fill="#120d0e" stroke="#3a2a2c"/>
+    <text x="858" y="314" font-size="10.5" letter-spacing="1.4" fill="#a05a5d">6 · ATTACK SURFACE</text>
+    <text x="858" y="342" fill="#8a6a6b">alg: none / key confusion</text>
+    <text x="858" y="364" fill="#8a6a6b">weak secret / unexpired token</text>
+    <text x="858" y="386" fill="#8a6a6b">role or userId from request body</text>
+    <text x="858" y="408" fill="#8a6a6b">soft-deleted account still valid</text>
+
+    <path d="M360 186v72h84" stroke="#3a3a42" stroke-width="1.2" stroke-dasharray="4 4" fill="none"/>
+    <path d="M452 258l-9-5v10z" fill="#3a3a42"/>
+
+    <rect x="48" y="492" width="1104" height="56" fill="#101014" stroke="#2b2b32"/>
+    <text x="66" y="516" font-size="11" letter-spacing="1.4" fill="#6a6a73">FIX PATTERN</text>
+    <text x="66" y="538" font-size="11.5" fill="#8b8b93">parameterised identity lookup · fixed algorithm and issuer · short expiry · server-side role and ownership checks on every object.</text>
+  </g>
+</svg>

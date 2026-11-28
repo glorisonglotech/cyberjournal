@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-label="Four data exposure surfaces: forgotten files under ftp, the client JavaScript bundle, verbose API responses, and file metadata such as photo GPS coordinates.">
+  <rect width="1200" height="600" fill="#08080a"/>
+  <g stroke="#1b1b20" stroke-width="1">
+    <path d="M0 96h1200M0 220h1200M0 340h1200M0 460h1200"/>
+    <path d="M200 0v600M400 0v600M600 0v600M800 0v600M1000 0v600"/>
+  </g>
+  <text x="48" y="52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" letter-spacing="3.2" fill="#5a5a63">GLORISON CYBER JOURNAL</text>
+  <text x="1152" y="52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" letter-spacing="2.2" fill="#4d8a68">FIG. A9 — EXPOSURE SURFACES</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">
+    <rect x="48" y="130" width="250" height="220" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="64" y="158" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">01 · FORGOTTEN FILES</text>
+    <text x="64" y="186" fill="#8b8b93">/ftp/acquisitions.md</text>
+    <text x="64" y="208" fill="#8b8b93">/ftp/package.json.bak</text>
+    <text x="64" y="230" fill="#8b8b93">/ftp/coupons_2013.adoc.bak</text>
+    <text x="64" y="252" fill="#8b8b93">/ftp/*.stl blueprint</text>
+    <text x="64" y="274" fill="#8b8b93">/ftp/incident-support.kdbx</text>
+    <text x="64" y="302" fill="#6a6a73">served by the same web root,</text>
+    <text x="64" y="322" fill="#6a6a73">protected only by an extension</text>
+    <text x="64" y="340" fill="#6a6a73">filter you can try to bypass.</text>
+
+    <rect x="326" y="130" width="250" height="220" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="342" y="158" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">02 · CLIENT BUNDLE</text>
+    <text x="342" y="186" fill="#8b8b93">main.js routes and strings</text>
+    <text x="342" y="208" fill="#8b8b93">hard-coded test credentials</text>
+    <text x="342" y="230" fill="#8b8b93">API keys and campaign codes</text>
+    <text x="342" y="252" fill="#8b8b93">package.json.bak dependencies</text>
+    <text x="342" y="274" fill="#8b8b93">OAuth password derivation</text>
+    <text x="342" y="302" fill="#6a6a73">anything shipped to the browser</text>
+    <text x="342" y="322" fill="#6a6a73">is readable, even when minified.</text>
+    <text x="342" y="340" fill="#6a6a73">Search Sources, not just the UI.</text>
+
+    <rect x="604" y="130" width="250" height="220" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="620" y="158" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">03 · API RESPONSES</text>
+    <text x="620" y="186" fill="#8b8b93">password hashes and totpSecret</text>
+    <text x="620" y="208" fill="#8b8b93">soft-deleted rows</text>
+    <text x="620" y="230" fill="#8b8b93">other users' ids and emails</text>
+    <text x="620" y="252" fill="#8b8b93">SQL errors with the query</text>
+    <text x="620" y="274" fill="#8b8b93">stack traces and file paths</text>
+    <text x="620" y="302" fill="#6a6a73">the UI hiding a field means</text>
+    <text x="620" y="322" fill="#6a6a73">nothing; the JSON is the truth.</text>
+    <text x="620" y="340" fill="#6a6a73">Read raw responses in Burp.</text>
+
+    <rect x="882" y="130" width="270" height="220" fill="#0b0b0e" stroke="#2b2b32"/>
+    <text x="898" y="158" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">04 · FILE METADATA</text>
+    <text x="898" y="186" fill="#8b8b93">EXIF GPS coordinates</text>
+    <text x="898" y="208" fill="#8b8b93">camera and timestamp</text>
+    <text x="898" y="230" fill="#8b8b93">visible landmarks in photos</text>
+    <text x="898" y="252" fill="#8b8b93">uploaded filenames and paths</text>
+    <text x="898" y="274" fill="#8b8b93">steganographic content</text>
+    <text x="898" y="302" fill="#6a6a73">users upload more than pixels;</text>
+    <text x="898" y="322" fill="#6a6a73">strip metadata and never trust</text>
+    <text x="898" y="340" fill="#6a6a73">the upload's original name.</text>
+
+    <rect x="48" y="388" width="1104" height="76" fill="#101014" stroke="#2b2b32"/>
+    <text x="66" y="414" font-size="10.5" letter-spacing="1.4" fill="#6a6a73">THE AUDIT QUESTION</text>
+    <text x="66" y="438" font-size="11.5" fill="#8b8b93">For every response, page and file: does the caller need this field, this row, this file, this header, this metadata — for this action, right now?</text>
+    <text x="66" y="456" font-size="11" fill="#6a6a73">If the answer is no, it is exposure. Removing the field is a design change, not a CSS change.</text>
+
+    <rect x="48" y="492" width="1104" height="60" fill="#0c1410" stroke="#25402f"/>
+    <text x="66" y="516" font-size="10.5" letter-spacing="1.4" fill="#4d8a68">FIX AT THE SOURCE</text>
+    <text x="66" y="538" font-size="11.5" fill="#8b8b93">Response allow-lists · least-privilege database users · no backups in the web root · metadata stripping · generic errors · short-lived secrets.</text>
+  </g>
+</svg>

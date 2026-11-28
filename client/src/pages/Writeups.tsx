@@ -8,7 +8,15 @@ import { FilterRow, ResultSummary, type FilterOption } from "../components/Archi
 import { EmptyState, ErrorState, PageHeader, Pagination, Spinner } from "../components/ui";
 import type { Category, TagItem } from "../types";
 
-const PLATFORMS = ["TryHackMe", "Hack The Box", "PicoCTF", "OverTheWire", "PortSwigger", "CTF"];
+const PLATFORMS = [
+  "TryHackMe",
+  "Hack The Box",
+  "PicoCTF",
+  "OverTheWire",
+  "PortSwigger",
+  "OWASP Juice Shop",
+  "CTF",
+];
 const DIFFICULTIES = ["Beginner", "Easy", "Intermediate", "Medium", "Advanced", "Hard", "Insane"];
 const LIMIT = 8;
 

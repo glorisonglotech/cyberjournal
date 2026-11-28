@@ -12,7 +12,7 @@ export function TableOfContents({
   return (
     <nav aria-label="On this page" className="border-t border-rule pt-4">
       <p className="eyebrow">On this page</p>
-      <ol className="mt-3.5 space-y-px">
+      <ol className="mt-3.5 max-h-[calc(100vh-11rem)] space-y-px overflow-y-auto pr-2">
         {entries.map((entry) => {
           const active = activeId === entry.id;
           return (

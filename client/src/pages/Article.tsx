@@ -204,7 +204,9 @@ export default function ArticlePage() {
           <div className="shell">
             <img
               src={assetUrl(article.coverImage)}
-              alt=""
+              alt={`Cover plate for ${article.title}`}
+              width={1200}
+              height={675}
               className="aspect-[16/8] w-full border border-rule object-cover"
             />
             <p className="mono mt-2.5 flex flex-wrap items-center justify-between gap-x-4 border-t border-rule-soft pt-2 text-[8.5px] tracking-[0.13em] text-faint uppercase">

@@ -14,6 +14,7 @@ export const PLATFORMS = [
   "PicoCTF",
   "OverTheWire",
   "PortSwigger",
+  "OWASP Juice Shop",
   "CTF",
 ];
 
