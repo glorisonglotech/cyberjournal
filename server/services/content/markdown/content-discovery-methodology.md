@@ -8,18 +8,50 @@ A wordlist is necessary but not sufficient. What separates a productive run from
 a noisy one is knowing which classes of file you are looking for and how the
 server responds when they exist.
 
+Content discovery (also called directory enumeration or fuzzing) is the process of finding hidden files, directories and endpoints on a web server. These are often not linked in the visible navigation but can contain sensitive information or functionality.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Choose wordlists by target type rather than by size.
 - Distinguish "not found" from "not authorised" from "soft 404".
 - Find backups, VCS metadata, configuration files and administrative surfaces.
 - Recurse without drowning in results.
+- Understand the methodology behind effective content discovery.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - ffuf or feroxbuster, plus SecLists.
 - A baseline request to compare against.
 - Permission to fuzz (check rate limits in the policy).
+
+## What is content discovery?
+
+Content discovery is systematically testing different paths on a web server to see what exists. Think of it as trying every possible door in a building to see which ones open.
+
+**Why it matters:**
+- Developers often forget to remove backup files, debug endpoints or old versions of files.
+- Administrative panels may be hidden but accessible.
+- Configuration files can contain credentials.
+- Version control remnants can expose source code.
+
+**How it works:**
+1. You have a list of common file and directory names (a wordlist).
+2. You send requests to the server for each name in the list.
+3. You analyze the responses to see which paths exist.
+4. You investigate the interesting findings.
+
+**Types of content to look for:**
+- **Backup files:** `.bak`, `.old`, `.zip`, `.tar.gz` files
+- **Configuration files:** `.env`, `config.json`, `web.xml`
+- **Admin panels:** `/admin`, `/dashboard`, `/console`
+- **Debug endpoints:** `/debug`, `/actuator`, `/server-status`
+- **Version control:** `.git`, `.svn`, `.hg` directories
+- **Upload directories:** `/uploads`, `/files`, `/media`
 
 ## Start with a baseline
 

@@ -4,17 +4,49 @@ Once scope and interception are configured, Burp becomes a testing instrument:
 Repeater for hypothesis testing, Intruder for controlled variation, and extensions
 for the checks you would otherwise repeat by hand.
 
+Burp Suite is a web application security testing tool. It acts as a proxy between your browser and the target website, allowing you to intercept, inspect, and modify HTTP requests and responses. This makes it an essential tool for manual security testing.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Organise Repeater tabs and evidence for a long engagement.
 - Choose the right Intruder attack type for the question.
 - Use match-and-replace to test header-dependent behaviour.
 - Select extensions that add value without adding noise.
+- Understand the core Burp Suite components and workflows.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - Burp Suite with scope configured.
 - A lab target with authentication and at least one parameterised endpoint.
+
+## What is Burp Suite?
+
+Burp Suite is an integrated platform for web application security testing. It provides various tools that work together to support the entire testing process, from initial mapping to exploitation.
+
+**Key components:**
+- **Proxy:** Intercepts and inspects traffic between browser and server
+- **Repeater:** Manually modify and resend requests for testing
+- **Intruder:** Automates attacks with customizable payloads
+- **Repeater:** Manual request modification and testing
+- **Scanner:** Automated vulnerability scanning (Professional edition)
+- **Comparer:** Compares two responses to find differences
+
+**How the proxy works:**
+1. You configure your browser to use Burp as a proxy
+2. Burp sits between your browser and the target website
+3. All HTTP/HTTPS traffic flows through Burp
+4. You can view, intercept, and modify requests before they reach the server
+5. You can view responses before they reach your browser
+
+**Why Burp matters:**
+- It gives you visibility into all HTTP traffic
+- It allows you to modify requests to test for vulnerabilities
+- It automates repetitive tasks
+- It is the industry standard for web security testing
 
 ## Repeater as a lab notebook
 

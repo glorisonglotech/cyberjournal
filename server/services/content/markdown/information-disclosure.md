@@ -4,17 +4,43 @@ Information disclosure rarely pays on its own. It pays when it shortens every
 later step: stack traces reveal frameworks, headers reveal proxies, source maps
 reveal endpoints, and verbose errors reveal schema.
 
+Think of information disclosure as finding puzzle pieces. Each piece might not be valuable alone, but together they can reveal the full picture of how an application works and where it is vulnerable.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Systematically collect disclosure from errors, headers and static assets.
 - Distinguish acceptable transparency from harmful leakage.
 - Chain disclosure into a higher-impact finding.
 - Report it at the right severity with the right evidence.
+- Understand how small leaks can lead to big compromises.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
 - Burp Suite and curl.
 - A target with a few features that can fail.
+
+## What is information disclosure?
+
+Information disclosure is when an application reveals more information than it should. This can happen through error messages, HTTP headers, comments in HTML, debug endpoints, or many other ways.
+
+**Why it matters:**
+- It helps attackers understand the application architecture.
+- It can reveal internal hostnames, IP addresses and paths.
+- It can expose version information that helps identify vulnerabilities.
+- It can provide clues that lead to more serious attacks.
+
+**Severity levels:**
+- **Low:** A version banner that reveals the framework but no known vulnerability.
+- **Medium:** Debug information that reveals internal paths or configuration.
+- **High:** Credentials, API keys or sensitive data exposed.
+- **Critical:** Information that directly leads to a compromise (like database credentials).
+
+The key is context. A stack trace that reveals nothing but the framework version is low severity. A stack trace that reveals SQL queries with table names is higher. A stack trace that includes database credentials is critical.
 
 ## Step 1 — Force errors
 

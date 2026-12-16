@@ -4,18 +4,45 @@ The OWASP Web Security Testing Guide is a catalogue of test cases with stable
 identifiers. Its value is coverage: you can point at `WSTG-ATHZ-02` and say what
 you tested, what you found, and what you did not.
 
+The OWASP Web Security Testing Guide (WSTG) is a comprehensive document that describes how to test web applications for security vulnerabilities. It provides a standardised approach to testing with stable identifiers for each test case.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Navigate the WSTG structure and identifiers.
 - Turn test cases into a coverage matrix for an engagement.
 - Record negative results so coverage is defensible.
 - Map findings back to WSTG categories in a report.
+- Understand how to use the WSTG effectively in your testing.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - The WSTG document (web or PDF).
 - A spreadsheet.
 - A target and scope.
+
+## What is the OWASP WSTG?
+
+The OWASP Web Security Testing Guide is an open-source guide for testing web applications. It provides:
+- Standardised test cases with unique identifiers
+- Step-by-step testing procedures
+- Coverage of all major web vulnerability categories
+- A common language for security testing
+
+**Why use the WSTG:**
+- **Standardisation:** It gives you a framework that other professionals recognise.
+- **Coverage:** It helps ensure you do not miss important test areas.
+- **Reporting:** You can reference specific test codes in your reports.
+- **Learning:** It is a great way to learn systematic testing.
+
+**How it differs from OWASP Top 10:**
+- OWASP Top 10 is a risk awareness document — the top 10 most critical risks.
+- WSTG is a testing guide — how to actually test for those risks and more.
+- Use Top 10 for explaining risk to stakeholders.
+- Use WSTG for planning and documenting your testing.
 
 ## Structure
 

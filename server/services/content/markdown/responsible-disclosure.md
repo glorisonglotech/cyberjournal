@@ -4,18 +4,39 @@ Disclosure is a process with legal, ethical and practical dimensions. Handled
 well, it protects users and your reputation. Handled badly, it creates risk for
 everyone including you.
 
+Finding a vulnerability is exciting, but what you do next is just as important as the discovery itself. Responsible disclosure is the process of reporting security issues to the people who can fix them, in a way that protects users and follows ethical guidelines.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Report a vulnerability outside a bounty programme safely.
 - Set and communicate a disclosure timeline.
 - Escalate when a vendor does not respond.
 - Publish a write-up without enabling abuse.
+- Understand the legal and ethical boundaries of security research.
 
 ## Prerequisites
 
-- A validated finding on a system you were authorised to test, or a
-  vulnerability you discovered accidentally.
+- **What is cybersecurity:** Complete "What is cybersecurity? A first-principles introduction" to understand ethical security practice.
+- A validated finding on a system you were authorised to test, or a vulnerability you discovered accidentally.
 - The organisation's security contact.
+
+## What is responsible disclosure?
+
+Responsible disclosure (also called coordinated vulnerability disclosure) is the practice of reporting security vulnerabilities privately to the vendor, giving them time to fix the issue before making it public.
+
+**Why it matters:**
+- It gives the vendor time to fix the vulnerability before attackers can exploit it.
+- It protects users who might be affected by the vulnerability.
+- It establishes trust between security researchers and organisations.
+- It is often required by law and terms of service.
+
+**The alternative:**
+- **Full disclosure:** Publishing the vulnerability immediately without warning. This can put users at risk if the vulnerability is not yet fixed.
+- **No disclosure:** Keeping the vulnerability secret. This means it never gets fixed, putting users at risk indefinitely.
+
+Responsible disclosure strikes a balance: it ensures the vulnerability gets fixed while minimising harm to users.
 
 ## Step 1 — Stop testing
 

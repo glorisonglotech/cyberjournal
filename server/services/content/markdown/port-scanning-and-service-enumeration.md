@@ -13,6 +13,8 @@ them are worth a second request.
 
 ## Prerequisites
 
+- **Networking basics:** Complete "Networking basics for security" to understand IP addresses, ports and DNS.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
 - nmap installed.
 - Authorisation to scan the target network.
 - A notes file per host.

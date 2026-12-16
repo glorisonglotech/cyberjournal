@@ -28,7 +28,7 @@ export async function connectDB() {
 
   const { MongoMemoryServer } = await import("mongodb-memory-server");
   memoryServer = await MongoMemoryServer.create({
-    instance: { dbName: "glorison-journal" },
+    instance: { dbName: "glorison-journal", launchTimeout: 60000 },
   });
 
   await mongoose.connect(memoryServer.getUri());

@@ -3,18 +3,46 @@
 Pentests fail in predictable ways: scope creep, untested areas, and findings that
 cannot be reproduced in the report. A written method prevents all three.
 
+A penetration test (or pentest) is a simulated attack on a computer system, network or application to find security weaknesses that an attacker could exploit. Having a structured methodology is crucial because it ensures you test systematically, don't miss important areas, and can reproduce your findings.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Run an engagement through defined phases.
 - Allocate time by risk instead of by curiosity.
 - Keep evidence that supports the report.
 - Know when to stop testing and start writing.
+- Understand the professional standards for penetration testing.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
+- **Networking basics:** Complete "Networking basics for security" to understand IP addresses, ports and DNS.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
 - Signed authorisation and a scope document.
 - Burp Suite, nmap and a notes system.
 - A report template.
+
+## What is a penetration test?
+
+A penetration test is an authorised simulated attack on a computer system, performed to evaluate the security of the system. The test involves identifying vulnerabilities and attempting to exploit them to determine the potential impact.
+
+**Key difference from hacking:**
+- **Hacking:** Unauthorised access to systems — illegal and unethical.
+- **Penetration testing:** Authorised testing with written permission — legal and ethical.
+
+**Why methodology matters:**
+- Without a method, you might spend all your time on one interesting area and miss others.
+- You need to document what you tested so the client knows what was covered.
+- Findings must be reproducible — the client needs to verify them.
+- Time is limited — you need to allocate it effectively.
+
+**Types of penetration tests:**
+- **Black box:** No prior knowledge of the system. Tests from an external attacker's perspective.
+- **White box:** Full knowledge of the system (source code, documentation). Tests from an insider's perspective.
+- **Grey box:** Partial knowledge (some credentials, some documentation). Most common for web applications.
 
 ## Phase 0 — Scoping
 

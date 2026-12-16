@@ -3,18 +3,54 @@
 Programmes describe scope in prose, tables and wildcards. Your job is to convert
 that text into a machine-checkable list before any request leaves your machine.
 
+Scope is the legal boundary of what you are allowed to test. In bug bounty programs and penetration tests, the scope document defines which assets you can test, which techniques you can use, and what is off-limits. Understanding and respecting scope is critical — testing out of scope can get you banned or even face legal consequences.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Convert a prose scope into an allow-list you can enforce.
 - Distinguish owned, shared and third-party infrastructure.
 - Expand a wildcard safely without drifting out of scope.
 - Maintain evidence that every tested asset was in scope.
+- Understand the legal and ethical importance of scope.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **Networking basics:** Complete "Networking basics for security" to understand DNS and IP addresses.
+- **What is cybersecurity:** Complete "What is cybersecurity? A first-principles introduction" to understand ethical security practice.
 - A programme with a written policy.
 - A spreadsheet or a plain-text scope file.
 - Basic DNS understanding: A, CNAME, NS records.
+
+## What is scope?
+
+Scope is the set of assets and techniques you are authorised to test. It is typically defined in a program's policy document and includes:
+
+**What is in scope:**
+- Domain names and subdomains
+- IP addresses
+- Specific paths or endpoints
+- Allowed testing techniques
+
+**What is out of scope:**
+- Third-party services
+- Social engineering
+- Physical access
+- Specific types of attacks (DoS, etc.)
+
+**Why scope matters:**
+- **Legal protection:** Testing in scope is authorised. Testing out of scope may be illegal.
+- **Program rules:** Violating scope can get you banned from a program.
+- **Efficiency:** Focus your time on assets that matter.
+- **Professionalism:** Respecting boundaries is part of ethical security practice.
+
+**Types of scope:**
+- **Wildcard scope:** `*.example.com` — all subdomains of example.com
+- **Specific scope:** `app.example.com` — only that specific host
+- **Path scope:** `api.example.com/v1` — only that specific path
+- **IP scope:** Specific IP addresses or ranges
 
 ## Reading the scope text
 

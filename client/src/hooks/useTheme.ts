@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type Theme = "light" | "dark";
 
@@ -16,17 +16,20 @@ function storedTheme(): Theme | null {
 }
 
 function systemTheme(): Theme {
+  if (typeof window === "undefined" || !window.matchMedia) return "dark";
   return window.matchMedia(QUERY).matches ? "dark" : "light";
 }
 
 /** The pre-paint script in index.html has already decided; trust the DOM. */
 function currentTheme(): Theme {
+  if (typeof document === "undefined") return "dark";
   const attr = document.documentElement.dataset.theme;
   if (attr === "dark" || attr === "light") return attr;
   return storedTheme() ?? systemTheme();
 }
 
 function applyTheme(theme: Theme, persist: boolean) {
+  if (typeof document === "undefined") return;
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
@@ -44,6 +47,7 @@ function applyTheme(theme: Theme, persist: boolean) {
 }
 
 function broadcast(theme: Theme) {
+  if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent<Theme>(EVENT, { detail: theme }));
 }
 
@@ -52,12 +56,15 @@ function broadcast(theme: Theme) {
  * Every mounted switch stays in sync through a document-level event.
  */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(currentTheme);
+  const [theme, setThemeState] = useState<Theme>(() => currentTheme());
 
   useEffect(() => {
+    // Sync once on mount in case the pre-paint script and React disagree
+    setThemeState(currentTheme());
+
     const onChange = (event: Event) => {
       const next = (event as CustomEvent<Theme>).detail;
-      setTheme(next === "dark" ? "dark" : "light");
+      setThemeState(next === "dark" ? "dark" : "light");
     };
     window.addEventListener(EVENT, onChange);
 
@@ -65,7 +72,7 @@ export function useTheme() {
     const media = window.matchMedia(QUERY);
     const onSystemChange = () => {
       if (storedTheme()) return;
-      const next = media.matches ? "dark" : "light";
+      const next: Theme = media.matches ? "dark" : "light";
       applyTheme(next, false);
       broadcast(next);
     };
@@ -77,14 +84,18 @@ export function useTheme() {
     };
   }, []);
 
-  const set = (next: Theme) => {
+  const setTheme = useCallback((next: Theme) => {
+    setThemeState(next);
     applyTheme(next, true);
     broadcast(next);
-  };
+  }, []);
 
-  const toggle = () => {
-    set(currentTheme() === "light" ? "dark" : "light");
-  };
+  const toggle = useCallback(() => {
+    const next: Theme = currentTheme() === "light" ? "dark" : "light";
+    setThemeState(next);
+    applyTheme(next, true);
+    broadcast(next);
+  }, []);
 
-  return { theme, setTheme: set, toggle };
+  return { theme, setTheme, toggle };
 }

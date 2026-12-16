@@ -6,18 +6,53 @@ mobile release, a vendor portal nobody decommissioned.
 
 Enumeration is therefore a pipeline, not a tool run.
 
+Subdomain enumeration is the process of discovering all subdomains of a domain. A subdomain is a domain that is part of a larger domain (like `api.example.com` is a subdomain of `example.com`). Finding subdomains is important because each subdomain may be a separate application with its own vulnerabilities.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Combine passive, certificate-based and brute-force enumeration.
 - Generate permutations that reflect real naming conventions.
 - Detect and handle wildcard DNS without losing results.
 - Resolve and deduplicate into a single testable list.
+- Understand why subdomain enumeration matters and how to do it systematically.
 
 ## Prerequisites
 
+- **Networking basics:** Complete "Networking basics for security" to understand DNS and IP addresses.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - subfinder, amass, puredns (or massdns), dnsx.
 - A wordlist such as `SecLists/Discovery/DNS/subdomains-top1million-5000.txt`.
 - Explicit permission to brute force (check the programme).
+
+## What is subdomain enumeration?
+
+Subdomain enumeration is finding all the subdomains that exist for a given domain. This is important because:
+- Each subdomain may run a different application or service
+- Forgotten subdomains may have weaker security
+- Staging environments may be exposed
+- API endpoints may be hidden on subdomains
+
+**What is a subdomain?**
+A subdomain is a domain that is part of a larger domain. For example:
+- `example.com` is the main domain
+- `www.example.com` is a subdomain
+- `api.example.com` is a subdomain
+- `staging.example.com` is a subdomain
+
+**Why enumerate subdomains:**
+- **Hidden applications:** Developers often create subdomains for specific projects and forget about them
+- **Different security:** Each subdomain may have different security controls
+- **Attack surface:** More subdomains = more places to look for vulnerabilities
+- **Forgotten systems:** Old subdomains may still be running outdated software
+
+**Types of enumeration:**
+- **Passive:** Using public data sources without touching the target
+- **Active:** Directly querying DNS servers (more detectable)
+- **Permutation:** Generating likely subdomain names based on patterns
+- **Brute force:** Trying every possible name from a wordlist
 
 ## Layer 1 — Passive sources
 

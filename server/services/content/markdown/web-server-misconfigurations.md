@@ -4,18 +4,46 @@ Misconfiguration findings come from comparing what is deployed with what should 
 deployed. They are found by looking, not by fuzzing, and they are frequently the
 easiest findings to remediate.
 
+Web server misconfigurations happen when the server or application is not set up securely. This is one of the most common vulnerability categories because default configurations are often insecure, and developers may forget to change them when moving from development to production.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Review headers, methods and default content systematically.
 - Test CORS, directory listing and TLS configuration.
 - Identify exposed administrative interfaces.
 - Write findings that separate cosmetic issues from real risk.
+- Understand common misconfiguration patterns.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
+- **Networking basics:** Complete "Networking basics for security" to understand IP addresses, ports and DNS.
 - curl, nmap, testssl.sh.
 - A target with permission to inspect configuration.
 - The application's intended behaviour as a baseline.
+
+## What is a web server misconfiguration?
+
+A web server misconfiguration is when the server or application settings are not secure. This can happen at many levels: the web server itself (nginx, Apache), the application framework, or the application code.
+
+**Why it happens:**
+- Default configurations are often insecure for convenience.
+- Developers copy settings from development to production without changes.
+- Security features are disabled during development and never re-enabled.
+- Unused features are not removed.
+- Configuration is not reviewed regularly.
+
+**Common misconfiguration types:**
+- Missing security headers
+- Debug mode enabled in production
+- Directory listing enabled
+- Default credentials not changed
+- Overly permissive CORS settings
+- Weak TLS configuration
+- Exposed administrative interfaces
 
 ## Step 1 — Security headers
 

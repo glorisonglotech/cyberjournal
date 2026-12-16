@@ -4,18 +4,41 @@ Every request carries assumptions: which method, which host, which credentials,
 which cache. Servers and intermediaries disagree about those assumptions, and
 disagreement is exploitable.
 
+HTTP (Hypertext Transfer Protocol) is the foundation of the web. Every time you visit a website, your browser sends HTTP requests to a server, and the server responds with HTTP responses. Understanding HTTP deeply is essential for security testing because vulnerabilities often live in how HTTP is handled.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Describe the request/response lifecycle including intermediaries.
 - Predict behaviour from method and status semantics.
 - Explain caching, content negotiation and connection handling.
 - Recognise where proxy and framework interpretations diverge.
+- Understand how HTTP features can become security issues.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
 - curl.
 - A browser with DevTools.
 - One lab target.
+
+## What is HTTP?
+
+HTTP is a protocol for transferring data over the internet. It defines how messages are formatted and transmitted, and what actions web servers and browsers should take in response to various commands.
+
+**Key concepts:**
+- **Client:** The browser or application making the request (your computer).
+- **Server:** The computer responding to the request (the website's server).
+- **Request:** What the client sends to the server.
+- **Response:** What the server sends back to the client.
+- **Intermediaries:** Proxies, CDNs, load balancers that sit between client and server.
+
+**Why HTTP matters for security:**
+- Many vulnerabilities are in how HTTP is handled (request smuggling, cache poisoning, etc.).
+- Understanding HTTP helps you understand what data is being sent and received.
+- Security controls often rely on HTTP headers and methods.
 
 ## The lifecycle
 

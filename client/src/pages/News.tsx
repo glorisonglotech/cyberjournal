@@ -1,9 +1,9 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, ExternalLink } from "lucide-react";
+import { ArrowUpRight, Clock, ExternalLink } from "lucide-react";
 import { useArticles } from "../hooks/useArticles";
 import { usePageMeta } from "../hooks/usePageMeta";
 import { EmptyState, ErrorState, PageHeader, Pagination, SampleBadge, Spinner } from "../components/ui";
-import { articlePath, formatDate, TYPE_LABELS } from "../lib/format";
+import { articlePath, formatDate } from "../lib/format";
 
 const LIMIT = 8;
 
@@ -32,32 +32,29 @@ export default function News() {
   };
 
   return (
-    <div className="shell">
+    <div className="shell pb-16 md:pb-24">
       <PageHeader
-        eyebrow="Desk / analysis"
+        eyebrow="What's happening"
         title="Cyber News"
-        intro="Advisories, vulnerability analysis and industry developments. Every externally sourced item links to its primary source; samples are labelled as samples."
+        intro="Advisories, vulnerability analysis and industry developments. Every externally sourced item links to its primary source, and samples are labelled as samples."
         meta={
-          <p className="mono text-[8.5px] leading-relaxed tracking-[0.11em] text-faint uppercase">
-            Policy — No fabricated incidents. No invented CVEs. Analysis separated from reporting.
+          <p className="text-base leading-relaxed text-dim md:text-lg">
+            No made-up incidents, no invented CVEs, and my analysis is kept separate from the reporting.
           </p>
         }
       />
 
-      <div className="border-b border-rule py-5">
-        <div className="grid gap-3 sm:grid-cols-[104px_1fr] sm:gap-5">
-          <span className="eyebrow pt-0.5">Editorial note</span>
-          <p className="max-w-3xl text-[13px] leading-relaxed text-dim">
-            This desk carries two kinds of entry. <span className="text-bone-dim">Analysis</span>{" "}
-            is original technical commentary on a documented event, with a link to the primary
-            advisory. <span className="text-bone-dim">Sample</span> marks placeholder content that
-            demonstrates the format — it is never a claim about a real incident. Real advisories are
-            added through the admin desk with their source attached.
-          </p>
-        </div>
+      <div className="mt-10 rounded-3xl bg-paper-2 p-6 ring-1 ring-rule md:p-8">
+        <h2 className="font-serif text-xl font-medium text-bone md:text-2xl">A quick note on what you&apos;ll find</h2>
+        <p className="mt-3 max-w-3xl text-base leading-relaxed text-bone-dim md:text-lg">
+          There are two kinds of entry here. <strong className="font-semibold text-bone">Analysis</strong>{" "}
+          is my own technical commentary on a documented event, with a link to the primary advisory.{" "}
+          <strong className="font-semibold text-bone">Sample</strong> marks placeholder content that
+          shows the format. It is never a claim about a real incident.
+        </p>
       </div>
 
-      {loading && <Spinner label="Loading the desk" />}
+      {loading && <Spinner label="Loading the news" />}
       {error && !loading && <ErrorState message={error} onRetry={refetch} />}
 
       {!loading && !error && data && (
@@ -65,71 +62,62 @@ export default function News() {
           {data.articles.length === 0 ? (
             <div className="py-10">
               <EmptyState
-                title="The desk is quiet"
+                title="It's quiet for now"
                 description="No news or analysis entries have been published yet."
               />
             </div>
           ) : (
-            <div className="border-b border-rule">
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
               {data.articles.map((article) => {
                 const sourced = Boolean(article.source?.url);
                 return (
-                  <article key={article._id} className="group relative border-t border-rule first:border-t-0">
-                    <div className="grid gap-3 py-7 md:grid-cols-[120px_1fr] md:gap-8">
-                      <div className="mono flex flex-row gap-3 text-[8.5px] tracking-[0.1em] text-faint uppercase md:flex-col md:gap-1.5">
-                        <time dateTime={article.publishedAt}>
+                  <article
+                    key={article._id}
+                    className="group flex flex-col justify-between rounded-3xl bg-paper p-5 ring-1 ring-rule transition hover:-translate-y-1 hover:ring-signal md:p-6"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-signal px-3 py-1 text-sm font-semibold text-on-signal">
+                          {sourced ? "Sourced analysis" : "Original"}
+                        </span>
+                        {article.isSample && <SampleBadge label="Sample content" />}
+                        <time dateTime={article.publishedAt} className="text-sm text-dim">
                           {formatDate(article.publishedAt, "short")}
                         </time>
-                        <span className="text-ghost">{TYPE_LABELS[article.articleType]}</span>
                       </div>
 
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="mono border border-rule px-1.5 py-[2px] text-[8px] tracking-[0.13em] text-dim uppercase">
-                            {sourced ? "Sourced analysis" : "Original"}
-                          </span>
-                          {article.isSample && <SampleBadge label="Sample content" />}
-                          {article.category?.name && (
-                            <span className="mono text-[8.5px] tracking-[0.13em] text-faint uppercase">
-                              / {article.category.name}
-                            </span>
-                          )}
-                        </div>
+                      <h2 className="balance mt-4 font-serif text-xl leading-snug font-medium tracking-[-0.01em] text-bone transition-colors group-hover:text-signal md:text-2xl">
+                        <Link to={articlePath(article)}>{article.title}</Link>
+                      </h2>
 
-                        <h2 className="balance mt-3 text-[20px] leading-snug font-medium tracking-[-0.025em] text-bone md:text-[22px]">
-                          <Link
-                            to={articlePath(article)}
-                            className="transition-colors hover:text-signal"
+                      <p className="mt-2 line-clamp-3 text-base leading-relaxed text-bone-dim">
+                        {article.excerpt}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-rule-soft pt-4 text-sm text-dim md:text-base">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock size={14} /> {article.readingTime} min read
+                      </span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        {article.source?.url && (
+                          <a
+                            href={article.source.url}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-rule px-3.5 py-1.5 text-bone-dim transition hover:border-signal hover:text-signal"
                           >
-                            {article.title}
-                          </Link>
-                        </h2>
-
-                        <p className="mt-2.5 max-w-3xl text-[13.5px] leading-relaxed text-dim">
-                          {article.excerpt}
-                        </p>
-
-                        <div className="mono mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[8.5px] tracking-[0.1em] text-faint uppercase">
-                          <span>{article.readingTime} min read</span>
-                          {article.source?.url && (
-                            <a
-                              href={article.source.url}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                              className="inline-flex items-center gap-1.5 text-bone-dim transition-colors hover:text-signal"
-                            >
-                              <ExternalLink size={9} />
-                              {article.source.name || "Primary source"}
-                            </a>
-                          )}
-                          <Link
-                            to={articlePath(article)}
-                            className="inline-flex items-center gap-1 transition-colors hover:text-bone"
-                          >
-                            Read analysis <ArrowUpRight size={10} />
-                          </Link>
-                        </div>
-                      </div>
+                            <ExternalLink size={14} />
+                            {article.source.name || "Primary source"}
+                          </a>
+                        )}
+                        <Link
+                          to={articlePath(article)}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 px-3.5 py-1.5 font-medium text-bone transition hover:bg-signal hover:text-on-signal"
+                        >
+                          Read <ArrowUpRight size={14} />
+                        </Link>
+                      </span>
                     </div>
                   </article>
                 );
@@ -137,7 +125,7 @@ export default function News() {
             </div>
           )}
 
-          <div className="mt-6">
+          <div className="mt-10">
             <Pagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} />
           </div>
         </>

@@ -1,3 +1,5 @@
+import { COVER_IMAGES } from "./covers.js";
+
 /**
  * Catalogue helpers.
  *
@@ -5,10 +7,10 @@
  * consistent. Every row maps to a full Article document in the seeder.
  */
 
-/* slug, title, excerpt, difficulty, category, tags, tools, skills, publishedAt, os */
+/* slug, title, excerpt, difficulty, category, tags, tools, skills, publishedAt, os, featured */
 export function buildTutorials(rows) {
   return rows.map(
-    ([slug, title, excerpt, difficulty, categorySlug, tags, tools, skills, publishedAt, os = "Web"]) => ({
+    ([slug, title, excerpt, difficulty, categorySlug, tags, tools, skills, publishedAt, os = "Web", featured]) => ({
       slug,
       title,
       excerpt,
@@ -21,8 +23,8 @@ export function buildTutorials(rows) {
       skills,
       tags,
       toolsUsed: tools,
-      coverImage: `/covers/${slug}.svg`,
-      featured: false,
+      coverImage: COVER_IMAGES[slug] || `/covers/${slug}.svg`,
+      featured: Boolean(featured),
       publishedAt: `${publishedAt}T09:00:00.000Z`,
       seoTitle: title.slice(0, 70),
       seoDescription: excerpt.slice(0, 170),
@@ -60,7 +62,7 @@ export function buildWriteups(rows) {
       skills,
       tags,
       toolsUsed: tools,
-      coverImage: `/covers/${slug}.svg`,
+      coverImage: COVER_IMAGES[slug] || `/covers/${slug}.svg`,
       featured: false,
       publishedAt: `${publishedAt}T08:00:00.000Z`,
       seoTitle: title.slice(0, 70),

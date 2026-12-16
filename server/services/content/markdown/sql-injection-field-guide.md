@@ -13,6 +13,8 @@ the cause.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - A lab with a deliberately vulnerable endpoint (PortSwigger, DVWA, or your own).
 - Burp Suite or curl.
 - Basic SQL: `SELECT`, `WHERE`, `UNION`, `LIMIT`.

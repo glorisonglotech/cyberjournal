@@ -25,9 +25,9 @@ By the end of this tutorial you should be able to:
 
 ## Prerequisites
 
-- Comfort with HTTP basics: methods, status codes, cookies, headers.
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
 - A working Burp Suite Community installation and a browser configured to proxy through it.
-- Basic Linux command line: `curl`, `grep`, `sort`, `awk`.
 - An account on one platform (HackerOne, Bugcrowd or Intigriti).
 
 ## Step 1 — Pick a programme you can actually finish

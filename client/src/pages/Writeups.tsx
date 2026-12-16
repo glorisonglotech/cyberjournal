@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { articlesApi } from "../services/api";
+import { ArrowUpRight, Clock } from "lucide-react";
+import { articlesApi, assetUrl } from "../services/api";
 import { useArticles } from "../hooks/useArticles";
 import { usePageMeta } from "../hooks/usePageMeta";
-import { ArticleRow } from "../components/ArticleRow";
 import { FilterRow, ResultSummary, type FilterOption } from "../components/ArchiveFilters";
-import { EmptyState, ErrorState, PageHeader, Pagination, Spinner } from "../components/ui";
+import { EmptyState, ErrorState, PageHeader, Pagination, Spinner, SampleBadge } from "../components/ui";
+import { articlePath, difficultyTone, formatDate, TYPE_LABELS } from "../lib/format";
 import type { Category, TagItem } from "../types";
 
 const PLATFORMS = [
@@ -95,17 +96,17 @@ export default function Writeups() {
   return (
     <div className="shell pb-16 md:pb-24">
       <PageHeader
-        eyebrow="Archive / field work"
+        eyebrow="All my lab work"
         title="Writeups"
-        intro="Machines rooted, rooms completed and laboratories worked through — documented with the dead ends left in, because the path matters more than the flag."
+        intro="Machines rooted, rooms completed and labs worked through, with the dead ends left in, because the path matters more than the flag."
         meta={
-          <p className="text-[14px] leading-relaxed text-dim">
-            Platforms — TryHackMe · Hack The Box · PicoCTF · OverTheWire · PortSwigger · CTF
+          <p className="text-base leading-relaxed text-dim md:text-lg">
+            Covering TryHackMe, Hack The Box, PicoCTF, OverTheWire, PortSwigger and more.
           </p>
         }
       />
 
-      <div className="mt-8 border-y border-rule">
+      <div className="mt-10 rounded-3xl bg-paper px-5 py-3 ring-1 ring-rule md:px-8 md:py-4">
         <FilterRow
           label="Platform"
           value={platform}
@@ -157,12 +158,12 @@ export default function Writeups() {
         <>
           {data.articles.length === 0 ? (
             <EmptyState
-              title="Nothing filed under this combination"
-              description="No entries match those filters. Try a single platform, or browse the tutorial library for the technique you are after."
+              title="Nothing here yet"
+              description="No entries match those filters. Try a single platform, or browse the tutorials for the technique you're after."
             >
               <div className="flex flex-wrap justify-center gap-3">
                 {activeFilters.length > 0 && (
-                  <button type="button" className="btn btn-ghost" onClick={clear}>
+                  <button type="button" className="btn btn-primary" onClick={clear}>
                     Clear filters
                   </button>
                 )}
@@ -172,14 +173,78 @@ export default function Writeups() {
               </div>
             </EmptyState>
           ) : (
-            <div className="mt-2 border-b border-rule">
-              {data.articles.map((article, index) => (
-                <ArticleRow
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {data.articles.map((article) => (
+                <Link
                   key={article._id}
-                  article={article}
-                  index={(page - 1) * LIMIT + index + 1}
-                  showCover
-                />
+                  to={articlePath(article)}
+                  className="group flex flex-col overflow-hidden rounded-2xl bg-paper ring-1 ring-rule transition hover:-translate-y-1 hover:ring-signal"
+                >
+                  {article.coverImage && (
+                    <div className="overflow-hidden bg-paper-2">
+                      <img
+                        src={assetUrl(article.coverImage)}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-[16/7] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-signal px-2.5 py-0.5 text-xs font-semibold text-on-signal">
+                          {article.platform || TYPE_LABELS[article.articleType]}
+                        </span>
+                        {article.difficulty && (
+                          <span
+                            className={`rounded-full bg-paper-2 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-rule ${difficultyTone(article.difficulty)}`}
+                          >
+                            {article.difficulty}
+                          </span>
+                        )}
+                        {article.isSample && <SampleBadge />}
+                      </div>
+
+                      <h2 className="balance mt-2.5 line-clamp-2 font-serif text-lg leading-snug font-medium tracking-[-0.01em] text-bone transition-colors group-hover:text-signal">
+                        {article.title}
+                      </h2>
+
+                      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-bone-dim">
+                        {article.excerpt}
+                      </p>
+                    </div>
+
+                    <div className="mt-3">
+                      {article.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {article.tags.slice(0, 3).map((item) => (
+                            <span
+                              key={item}
+                              className="rounded-full border border-rule px-2.5 py-0.5 text-xs text-dim"
+                            >
+                              {item}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-rule-soft pt-2.5 text-xs text-dim">
+                        <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                          <span>{formatDate(article.publishedAt, "short")}</span>
+                          <span className="text-ghost">·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock size={12} /> {article.readingTime} min
+                          </span>
+                        </span>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-paper-2 text-bone transition group-hover:bg-signal group-hover:text-on-signal">
+                          <ArrowUpRight size={14} />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
               ))}
             </div>
           )}

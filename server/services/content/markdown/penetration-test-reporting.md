@@ -4,18 +4,48 @@ A penetration test is judged by its report. Findings that are not reproducible,
 impact that is not explained, and remediation that is not actionable all reduce the
 value of the work — regardless of how good the testing was.
 
+The penetration test report is the final deliverable of a security assessment. It is what the client actually pays for — not the testing itself, but the documentation of what was found, what it means, and how to fix it. A well-written report can make the difference between a successful engagement and one where the findings are ignored.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Structure a professional penetration test report.
 - Write findings that engineers can reproduce and fix.
 - Communicate risk to non-technical readers.
 - Apply CVSS consistently and explain adjustments.
+- Understand the importance of clear, actionable reporting.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - Completed testing with captured evidence.
 - A report template.
 - The engagement scope document.
+
+## What is a penetration test report?
+
+A penetration test report is a document that summarizes the security assessment, describes the vulnerabilities found, explains their impact, and provides recommendations for remediation. It is the primary output of a penetration test.
+
+**Why the report matters:**
+- It is the only thing the client keeps after the test is done.
+- Executives read it to understand risk.
+- Engineers use it to fix the issues.
+- It may be shared with auditors, regulators, or partners.
+- It reflects the quality and professionalism of your work.
+
+**Who reads the report:**
+- **Executives:** Want to know the business risk and what to fix first.
+- **Engineers:** Want to reproduce the issues and understand how to fix them.
+- **Auditors:** Want evidence that testing was done properly.
+- **Security teams:** Want technical details and context.
+
+**Report vs. bug bounty report:**
+- Penetration test reports are more comprehensive and formal.
+- They include scope, methodology, and executive summary.
+- They are typically confidential documents for the client only.
+- Bug bounty reports are shorter and focused on a single finding.
 
 ## Structure
 

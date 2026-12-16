@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { OwlMark } from "./Logo";
 
 const SECTIONS = [
@@ -13,7 +13,10 @@ const SECTIONS = [
 const ELSEWHERE = [
   { href: "https://glorison.netlify.app/", label: "Portfolio" },
   { href: "https://github.com/glorisonglotech", label: "GitHub" },
-  { href: "https://linkedin.com/in/glorison", label: "LinkedIn" },
+  {
+    href: "https://www.linkedin.com/in/glorison-ouma-4093073b2/",
+    label: "LinkedIn",
+  },
   { href: "https://x.com/glorison01", label: "X / Twitter" },
 ];
 
@@ -21,31 +24,56 @@ export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-16 border-t border-rule bg-paper-2">
+    <footer className="mt-20 rounded-t-[2rem] border-t border-rule bg-paper-2 md:mt-28 md:rounded-t-[3rem]">
+      {/* ── Top — friendly ending ── */}
+      <div className="shell border-b border-rule py-12 md:py-16">
+        <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-base font-medium text-signal">Thanks for stopping by</p>
+            <h2 className="mt-4 font-serif text-[clamp(2.2rem,5vw,3.8rem)] leading-[0.98] font-medium tracking-[-0.03em] text-bone">
+              Break. Learn.
+              <br />
+              <span className="text-signal">Document.</span>
+            </h2>
+          </div>
+
+          <Link
+            to="/writeups"
+            className="group inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-signal px-7 py-3.5 text-base font-semibold text-on-signal transition hover:bg-signal-hot active:scale-[0.98]"
+          >
+            Start reading
+            <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+          </Link>
+        </div>
+      </div>
+
+      {/* ── Middle — sitemap ── */}
       <div className="shell grid gap-12 py-14 md:grid-cols-12 md:gap-8 md:py-16">
-        <div className="md:col-span-5 md:pr-10">
+        <div className="md:col-span-6 md:pr-10">
           <div className="flex items-center gap-4">
-            <OwlMark size={40} />
-            <span className="font-serif text-[22px] leading-[1.15] font-medium tracking-[-0.01em] text-bone">
+            <OwlMark size={44} />
+            <span className="font-serif text-xl leading-[1.15] font-medium tracking-[-0.01em] text-bone">
               Glorison
               <br />
               Cyber Journal
             </span>
           </div>
-          <p className="mt-6 max-w-[28ch] font-serif text-[19px] leading-snug text-bone-dim">
+          <p className="mt-6 max-w-sm font-serif text-lg leading-snug text-bone-dim">
             Breaking things, understanding why, and documenting the process.
           </p>
-          <p className="mt-6 text-[14px] text-dim">Independent security research · Kenya</p>
+          <p className="mt-5 max-w-sm text-base leading-relaxed text-dim">
+            Notes from authorised labs and retired targets, written in Eldoret and Nairobi, Kenya.
+          </p>
         </div>
 
-        <div className="md:col-span-2">
-          <h2 className="text-[15px] font-semibold text-bone">Sections</h2>
-          <ul className="mt-5 space-y-3">
+        <div className="md:col-span-3">
+          <h2 className="text-lg font-semibold text-bone">Sections</h2>
+          <ul className="mt-5 space-y-3.5">
             {SECTIONS.map((item) => (
               <li key={item.to}>
                 <Link
                   to={item.to}
-                  className="link-underline text-[15px] text-bone-dim transition-colors hover:text-bone"
+                  className="link-underline text-base text-bone-dim transition-colors hover:text-bone"
                 >
                   {item.label}
                 </Link>
@@ -54,20 +82,20 @@ export function Footer() {
           </ul>
         </div>
 
-        <div className="md:col-span-2">
-          <h2 className="text-[15px] font-semibold text-bone">Elsewhere</h2>
-          <ul className="mt-5 space-y-3">
+        <div className="md:col-span-3">
+          <h2 className="text-lg font-semibold text-bone">Elsewhere</h2>
+          <ul className="mt-5 space-y-3.5">
             {ELSEWHERE.map((item) => (
               <li key={item.href}>
                 <a
                   href={item.href}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="group inline-flex items-center gap-1.5 text-[15px] text-bone-dim transition-colors hover:text-bone"
+                  className="group inline-flex items-center gap-1.5 text-base text-bone-dim transition-colors hover:text-bone"
                 >
                   <span className="link-underline">{item.label}</span>
                   <ArrowUpRight
-                    size={13}
+                    size={16}
                     className="text-ghost transition-colors group-hover:text-signal"
                   />
                 </a>
@@ -75,28 +103,14 @@ export function Footer() {
             ))}
           </ul>
         </div>
-
-        <div className="md:col-span-3">
-          <h2 className="text-[15px] font-semibold text-bone">Colophon</h2>
-          <p className="mono mt-5 text-[13px] leading-[1.9] text-dim">
-            MERN · React 18
-            <br />
-            Express + MongoDB
-            <br />
-            Set in Inter Tight
-            <br />
-            &amp; JetBrains Mono
-            <br />
-            <span className="text-faint">Issue 01 · Vol. I</span>
-          </p>
-        </div>
       </div>
 
+      {/* ── Bottom bar ── */}
       <div className="border-t border-rule">
-        <div className="shell flex flex-col justify-between gap-2 py-5 text-[14px] text-dim md:flex-row md:items-center">
-          <p>© {year} Glorison Ouma · All research published for education</p>
+        <div className="shell flex flex-col justify-between gap-2 py-6 text-sm text-dim md:flex-row md:items-center md:text-base">
+          <p>© {year} Glorison Ouma · Lab notes for education</p>
           <p>
-            Built &amp; maintained by{" "}
+            Made by{" "}
             <a
               href="https://glorison.netlify.app/"
               target="_blank"

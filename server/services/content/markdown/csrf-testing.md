@@ -5,19 +5,50 @@ automatically. `SameSite=Lax` removed the easiest cases. It did not remove
 missing token validation, method confusion, or endpoints that rely on
 cross-site navigation.
 
+Cross-site request forgery (CSRF) is an attack that forces a user to execute unwanted actions on a web application where they are authenticated. The attack works by tricking the victim's browser into sending a request to a target site, using the victim's authenticated session cookies.
+
 ## Learning objectives
 
-- Determine whether a state-changing request is protected by a token, an origin
-  check, or only a cookie.
+By the end of this tutorial you will be able to:
+
+- Determine whether a state-changing request is protected by a token, an origin check, or only a cookie.
 - Test SameSite behaviour empirically rather than assuming it.
 - Identify state-changing GET requests and method overrides.
 - Build a proof of concept that a triager can reproduce.
+- Understand what CSRF is and how it works.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
+- **Cookie and session security:** Complete "Cookie and session security" to understand cookies and SameSite.
 - Two accounts plus a local HTTP server for hosting a PoC page.
 - Burp Suite.
 - An understanding of cookie `SameSite` values.
+
+## What is CSRF?
+
+Cross-site request forgery (CSRF) is a vulnerability that allows an attacker to trick a user into performing an action on a website where they are already authenticated. The attack exploits the fact that browsers automatically include cookies with requests to the same domain.
+
+**How CSRF works:**
+1. A user logs into a vulnerable website (e.g., `bank.example.com`)
+2. The website sets a session cookie in the user's browser
+3. The user visits a malicious website (e.g., `evil.example.com`)
+4. The malicious website contains a hidden form or script that sends a request to `bank.example.com`
+5. The browser automatically includes the session cookie with the request
+6. The vulnerable website processes the request, thinking it came from the authenticated user
+
+**Why CSRF matters:**
+- **Unauthorised actions:** Attackers can perform actions without the user's consent
+- **No authentication bypass needed:** The attack uses the victim's valid session
+- **Silent attacks:** The user may not notice anything is happening
+- **Common impact:** Password changes, money transfers, data deletion
+
+**How CSRF is prevented:**
+- **CSRF tokens:** Unpredictable tokens that must be included with state-changing requests
+- **SameSite cookies:** Cookies that are only sent with same-site requests
+- **Origin checks:** Verifying the request came from an allowed origin
+- **Custom headers:** Requiring custom headers that cannot be set cross-site
 
 ## What makes a request forgeable
 

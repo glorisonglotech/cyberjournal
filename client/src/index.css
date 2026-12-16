@@ -909,3 +909,154 @@ html[data-theme="dark"] {
     scroll-behavior: auto !important;
   }
 }
+/*
+ * Human-feel overrides.
+ * Paste this at the VERY END of your index.css (after the last rule).
+ * It sits outside any @layer, so it wins over the sharp defaults above
+ * without touching your colour tokens or the light/dark theme.
+ * Hero, colours and theme switching are unchanged.
+ */
+
+:focus-visible {
+  border-radius: 8px;
+}
+
+/* ── Small labels become normal, readable text ── */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-dim);
+}
+
+/* ── Buttons: pills, bigger, friendlier ── */
+.btn {
+  min-height: 46px;
+  padding: 0.7rem 1.5rem;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ── Chips / filters ── */
+.chip {
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ── Inputs ── */
+.field {
+  padding: 0.8rem 1.1rem;
+  border-radius: 14px;
+  font-size: 16px;
+}
+.field-mono {
+  font-size: 14px;
+}
+
+/* ── Theme switch ── */
+.theme-switch {
+  border-radius: 999px;
+  padding: 3px;
+}
+.theme-switch button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ── Cards and panels ── */
+.callout,
+.collapse,
+.term-panel,
+.preview-frame {
+  border-radius: 18px;
+}
+.callout {
+  padding: 1.1rem 1.3rem;
+}
+.callout-head {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.callout-body {
+  font-size: 16.5px;
+}
+.collapse > summary {
+  padding: 0.9rem 1.2rem;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.collapse-body {
+  font-size: 16.5px;
+}
+.term-row {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+/* ── Code ── */
+.code-block {
+  border-radius: 16px;
+}
+.code-lang,
+.code-copy {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.code-block pre {
+  font-size: 14px;
+}
+
+/* ── Article text ── */
+.prose-journal {
+  font-size: 18px;
+}
+.prose-journal h4 {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.prose-journal th {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.prose-journal table {
+  font-size: 15.5px;
+}
+.prose-journal img,
+.lightbox img {
+  border-radius: 14px;
+}
+.prose-journal :not(pre) > code {
+  border-radius: 6px;
+}
+.prose-journal kbd {
+  border-radius: 6px;
+}
+.figure-caption {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0;
+}

@@ -13,6 +13,8 @@ to explore structure.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
 - gobuster and feroxbuster installed.
 - SecLists wordlists.
 - A baseline response for the target.

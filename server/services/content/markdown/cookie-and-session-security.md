@@ -4,18 +4,44 @@ A session identifier is only as strong as its attributes, its rotation points an
 the server's willingness to invalidate it. Most session bugs are configuration
 bugs, and configuration is testable without exploitation.
 
+When you log into a website, the server needs to remember who you are across different requests. This is done through sessions and cookies. Understanding how sessions work is critical because session vulnerabilities can allow attackers to hijack user accounts.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Audit cookie attributes and scope.
 - Test rotation on login, privilege change and logout.
 - Identify fixation and cross-subdomain risks.
 - Recommend a session design that survives review.
+- Understand how cookies and sessions work together.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - Burp Suite and browser DevTools.
 - Two accounts.
 - A target with cookie-based authentication.
+
+## What are cookies and sessions?
+
+**Sessions:** A session is a way for the server to remember information about you across multiple requests. When you log in, the server creates a session for you and stores it (usually in memory or a database).
+
+**Cookies:** Cookies are small pieces of data that the server sends to your browser. Your browser stores them and sends them back with every request to that server. The most common use of cookies is to store a session identifier.
+
+**How it works:**
+1. You log in with your username and password.
+2. The server verifies your credentials and creates a session.
+3. The server sends back a cookie containing a session identifier (like `session=abc123`).
+4. Your browser stores this cookie.
+5. On every subsequent request, your browser sends the cookie back.
+6. The server looks up the session using the identifier and knows who you are.
+
+**Why this matters for security:**
+- If an attacker steals your session cookie, they can impersonate you without needing your password.
+- Misconfigured cookies can be stolen easily or sent to the wrong places.
+- Session management bugs can allow attackers to hijack or fixate sessions.
 
 ## Step 1 — Inventory cookies
 

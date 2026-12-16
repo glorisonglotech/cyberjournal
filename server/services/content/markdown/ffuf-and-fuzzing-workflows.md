@@ -4,18 +4,49 @@ FFUF fuzzes any position you can mark with `FUZZ`. That makes it useful for
 directories, parameters, values, virtual hosts and request bodies — provided you
 build filters that keep the output readable.
 
+FFUF (Fuzz Faster U Fool) is a web fuzzing tool that can test many different inputs quickly. It works by replacing a marker (usually `FUZZ`) in a request with values from a wordlist, then sending the request and analyzing the response.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Configure matchers and filters for a clean result set.
 - Fuzz directories, parameters, values and virtual hosts.
 - Save and reuse runs so findings are reproducible.
 - Control rate to stay inside programme limits.
+- Understand what fuzzing is and when to use it.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
 - ffuf installed.
 - SecLists wordlists.
 - A baseline response for the target.
+
+## What is fuzzing?
+
+Fuzzing is the process of sending many different inputs to a system to see how it responds. In web security, fuzzing typically means testing many different paths, parameters, or values to find hidden endpoints or vulnerabilities.
+
+**How FFUF works:**
+1. You provide a template request with a `FUZZ` marker.
+2. You provide a wordlist (a list of values to test).
+3. FFUF replaces `FUZZ` with each value from the wordlist.
+4. FFUF sends the request and records the response.
+5. You filter the results to find interesting responses.
+
+**Why fuzzing matters:**
+- Developers often forget about hidden endpoints or parameters.
+- Fuzzing can find things manual testing would miss.
+- It is systematic and repeatable.
+- It can be automated to save time.
+
+**Types of fuzzing:**
+- **Directory fuzzing:** Testing different paths to find hidden directories and files.
+- **Parameter fuzzing:** Testing different parameter names to find hidden inputs.
+- **Value fuzzing:** Testing different values for a known parameter.
+- **Virtual host fuzzing:** Testing different Host headers to find hidden subdomains.
 
 ## Step 1 — Baseline and filters
 

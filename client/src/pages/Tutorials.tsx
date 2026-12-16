@@ -1,10 +1,10 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Clock } from "lucide-react";
 import { useArticles } from "../hooks/useArticles";
 import { usePageMeta } from "../hooks/usePageMeta";
 import { FilterRow } from "../components/ArchiveFilters";
 import { EmptyState, ErrorState, PageHeader, Pagination, Spinner, SampleBadge } from "../components/ui";
-import { articlePath, difficultyTone, padIndex } from "../lib/format";
+import { articlePath, difficultyTone } from "../lib/format";
 
 const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"];
 const LIMIT = 8;
@@ -44,19 +44,19 @@ export default function Tutorials() {
   };
 
   return (
-    <div className="shell">
+    <div className="shell pb-16 md:pb-24">
       <PageHeader
-        eyebrow="Library / learning"
+        eyebrow="Learn with me"
         title="Tutorials"
         intro="Long-form teaching written for the person one step behind me: start from the concept, prove it in a lab, then fix it properly in code."
         meta={
-          <p className="mono text-[8.5px] leading-relaxed tracking-[0.11em] text-faint uppercase">
-            Topics — Linux · Networking · Web security · APIs · Authentication · Recon · SOC
+          <p className="text-base leading-relaxed text-dim md:text-lg">
+            Linux, networking, web security, APIs, authentication, recon and SOC work.
           </p>
         }
       />
 
-      <div className="mt-2 border-b border-rule">
+      <div className="mt-10 rounded-3xl bg-paper px-5 py-3 ring-1 ring-rule md:px-8 md:py-4">
         <FilterRow
           label="Level"
           value={difficulty}
@@ -74,60 +74,62 @@ export default function Tutorials() {
             <div className="py-10">
               <EmptyState
                 title="No tutorials at that level yet"
-                description="Try another difficulty, or browse the archive for a writeup that covers the same technique in practice."
+                description="Try another level, or browse the archive for a writeup that covers the same technique in practice."
               >
-                <Link to="/writeups" className="btn btn-ghost">
+                <Link to="/writeups" className="btn btn-primary">
                   Open the archive
                 </Link>
               </EmptyState>
             </div>
           ) : (
-            <div className="mt-8 grid gap-px border border-rule bg-rule sm:grid-cols-2">
-              {data.articles.map((article, index) => (
+            <div className="mt-8 grid gap-5 sm:grid-cols-2">
+              {data.articles.map((article) => (
                 <Link
                   key={article._id}
                   to={articlePath(article)}
-                  className="group flex flex-col justify-between bg-paper p-6 transition-colors hover:bg-paper-2 sm:p-7"
+                  className="group flex flex-col justify-between rounded-3xl bg-paper p-6 ring-1 ring-rule transition hover:-translate-y-1 hover:ring-signal sm:p-8"
                 >
                   <div>
-                    <div className="flex items-baseline justify-between">
-                      <span className="mono text-[9.5px] text-ghost">
-                        {padIndex((page - 1) * LIMIT + index + 1)}
-                      </span>
+                    <div className="flex items-center justify-between gap-3">
                       <span
-                        className={`mono text-[8.5px] tracking-[0.15em] uppercase ${difficultyTone(article.difficulty)}`}
+                        className={`rounded-full bg-paper-2 px-3.5 py-1.5 text-sm font-semibold ${difficultyTone(article.difficulty)}`}
                       >
                         {article.difficulty || "General"}
                       </span>
+                      {article.isSample && <SampleBadge />}
                     </div>
 
-                    <h2 className="balance mt-5 text-[19px] leading-snug font-medium tracking-[-0.025em] text-bone transition-colors group-hover:text-signal">
+                    <h2 className="balance mt-5 font-serif text-2xl leading-snug font-medium tracking-[-0.015em] text-bone transition-colors group-hover:text-signal md:text-[1.7rem]">
                       {article.title}
                     </h2>
 
-                    <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-dim">
+                    <p className="mt-3 line-clamp-3 text-base leading-relaxed text-bone-dim md:text-lg">
                       {article.excerpt}
                     </p>
                   </div>
 
-                  <div className="mt-6">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      {article.tags.slice(0, 3).map((tag) => (
-                        <span key={tag} className="mono text-[8.5px] text-faint">
-                          #{tag}
-                        </span>
-                      ))}
-                      {article.isSample && <SampleBadge />}
-                    </div>
+                  <div className="mt-7">
+                    {article.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {article.tags.slice(0, 3).map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full border border-rule px-3 py-1 text-sm text-dim"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
 
-                    <div className="mono mt-4 flex items-center justify-between border-t border-rule-soft pt-3 text-[8.5px] tracking-[0.11em] text-faint uppercase">
-                      <span>
-                        {article.readingTime} min · {article.category?.name}
+                    <div className="mt-5 flex items-center justify-between gap-4 border-t border-rule-soft pt-4 text-base text-dim">
+                      <span className="inline-flex items-center gap-2">
+                        <Clock size={16} /> {article.readingTime} min
+                        {article.category?.name ? ` · ${article.category.name}` : ""}
                       </span>
-                      <ArrowUpRight
-                        size={12}
-                        className="text-ghost transition-colors group-hover:text-signal"
-                      />
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-paper-2 text-bone transition group-hover:bg-signal group-hover:text-on-signal">
+                        <ArrowUpRight size={18} />
+                      </span>
                     </div>
                   </div>
                 </Link>
@@ -135,7 +137,7 @@ export default function Tutorials() {
             </div>
           )}
 
-          <div className="mt-6">
+          <div className="mt-10">
             <Pagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} />
           </div>
         </>

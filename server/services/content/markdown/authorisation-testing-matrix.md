@@ -3,18 +3,40 @@
 Authorisation bugs hide in the endpoints nobody tested. A role matrix turns "I
 looked around" into "these 40 actions were tested with these 4 roles".
 
+Authorisation (also called access control) is about who can do what. When you log into an application, you have certain permissions — you can view your own data but not others', you can edit your profile but not delete users. Testing authorisation systematically is crucial because access control vulnerabilities are among the most common and impactful security issues.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Build a role-by-action matrix from the application's own model.
 - Test horizontal, vertical and tenant boundaries systematically.
 - Record results in a form that supports the report.
 - Identify where authorisation is enforced and where it is assumed.
+- Understand different types of access control vulnerabilities.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - Accounts for every role, including two in different tenants if available.
 - Burp Suite with Autorize or a manual process.
 - The application's feature list.
+
+## What is authorisation testing?
+
+Authorisation testing is checking whether users can only do what they are supposed to do. It is different from authentication (who you are) — authorisation is about what you are allowed to do.
+
+**Types of access control issues:**
+- **Horizontal privilege escalation:** A user can access another user's data at the same level (e.g., user A can view user B's invoices).
+- **Vertical privilege escalation:** A normal user can access admin functions (e.g., a regular user can delete other users).
+- **Tenant isolation failure:** In multi-tenant applications, a user from one organisation can access data from another organisation.
+
+**Why systematic testing matters:**
+- Applications have many endpoints and roles. Testing randomly will miss things.
+- You need to prove what you tested for the report.
+- A matrix helps you track coverage and avoid gaps.
+- It makes your testing repeatable and professional.
 
 ## Step 1 — Enumerate roles
 

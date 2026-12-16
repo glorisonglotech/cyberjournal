@@ -3,18 +3,47 @@
 SQLMap is most useful after you have identified a suspicious parameter by hand. It
 replaces tedious extraction work; it does not replace understanding the request.
 
+SQLMap is an automated tool for detecting and exploiting SQL injection vulnerabilities. It can take over the tedious work of testing different payloads and extracting data, but it should be used to confirm findings you have already identified manually.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Feed SQLMap the exact request that a browser sent.
 - Narrow testing to one parameter to avoid noise.
 - Use tamper scripts when a filter interferes.
 - Extract the minimum evidence and stop.
+- Understand when and how to use SQLMap responsibly.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
+- **SQL injection field guide:** Complete "SQL injection: a field guide for real applications" to understand SQL injection basics.
 - A confirmed or strongly suspected injection point in a lab.
 - Burp Suite or curl to save the request.
 - Permission to use automated exploitation.
+
+## What is SQLMap?
+
+SQLMap is an open-source penetration testing tool that automates the process of detecting and exploiting SQL injection flaws. It can take a request, test various SQL injection techniques, and extract data from the database.
+
+**What SQLMap can do:**
+- Detect SQL injection in parameters, headers, cookies
+- Identify the database type and version
+- Extract database names, tables, and data
+- Execute operating system commands (in some cases)
+- Bypass certain web application firewalls
+
+**When to use SQLMap:**
+- **Use it:** After you have manually identified a suspicious parameter and want to confirm and extract data efficiently.
+- **Don't use it:** As a first step to blindly scan every parameter — this is noisy and can miss issues that require manual testing.
+
+**Why manual testing first:**
+- SQL injection often requires understanding the application context
+- Automated tools can miss injection points that need specific payloads
+- You need to understand the vulnerability to report it properly
+- Blindly running SQLMap can generate false positives and noise
 
 ## Step 1 — Save the request
 

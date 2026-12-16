@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Search as SearchIcon, X } from "lucide-react";
-import { articlesApi, errorMessage } from "../services/api";
+import { ArrowUpRight, Clock, Search as SearchIcon, X } from "lucide-react";
+import { articlesApi, assetUrl, errorMessage } from "../services/api";
 import { useDebounced } from "../hooks/useArticles";
 import { usePageMeta } from "../hooks/usePageMeta";
-import { ArticleRow } from "../components/ArticleRow";
-import { ErrorState, Spinner } from "../components/ui";
+import { ErrorState, SampleBadge, Spinner } from "../components/ui";
+import { articlePath, formatDate, TYPE_LABELS } from "../lib/format";
 import type { Category, SearchResponse, TagItem } from "../types";
 
 export default function SearchPage() {
@@ -76,19 +76,17 @@ export default function SearchPage() {
   }, [debounced]);
 
   return (
-    <div className="shell">
-      <header className="border-b border-rule pt-12 pb-9">
-        <div className="flex items-center gap-2.5">
-          <span className="h-1.5 w-1.5 bg-signal" aria-hidden="true" />
-          <span className="eyebrow">Index / query</span>
-        </div>
+    <div className="shell pb-16 md:pb-24">
+      <header className="pt-12 pb-4 md:pt-16">
+        <p className="text-base font-medium text-signal">Looking for something?</p>
+        <h1 className="mt-3 font-serif text-[clamp(2.4rem,5vw,3.8rem)] leading-[1.02] font-medium tracking-[-0.03em] text-bone">
+          Search the journal
+        </h1>
 
-        <h1 className="display mt-5 text-[clamp(2.3rem,5vw,3.5rem)] text-bone">Search</h1>
-
-        <div className="relative mt-8 max-w-3xl border-b border-rule transition-colors focus-within:border-signal">
+        <div className="relative mt-8 max-w-3xl">
           <SearchIcon
-            size={16}
-            className="absolute top-1/2 left-0 -translate-y-1/2 text-faint"
+            size={22}
+            className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-faint"
             strokeWidth={1.8}
           />
           <input
@@ -96,52 +94,50 @@ export default function SearchPage() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search titles, techniques, tools, tags…"
+            placeholder="Try “sql injection”, “linux” or “tryhackme”"
             aria-label="Search the journal"
-            className="w-full border-0 bg-transparent py-3.5 pr-10 pl-7 text-[16.5px] tracking-[-0.01em] text-bone placeholder:text-faint focus:outline-none"
+            className="w-full rounded-full border border-rule bg-paper py-4 pr-14 pl-14 text-lg text-bone shadow-sm transition placeholder:text-faint focus:border-signal focus:outline-none focus:ring-4 focus:ring-signal/15"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="absolute top-1/2 right-1 -translate-y-1/2 text-dim transition-colors hover:text-bone"
+              className="absolute top-1/2 right-3 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-paper-2 text-dim transition-colors hover:bg-signal hover:text-on-signal"
               aria-label="Clear search"
             >
-              <X size={14} />
+              <X size={18} />
             </button>
           )}
         </div>
 
-        <p className="mono mt-3 text-[8.5px] tracking-[0.13em] text-faint uppercase">
-          Searches article bodies, tags, platforms, tools and categories · Two characters minimum
+        <p className="mt-4 text-base text-dim">
+          I search article text, tags, platforms, tools and categories. Type at least two characters.
         </p>
       </header>
 
-      <div className="min-h-[40vh] py-8">
+      <div className="min-h-[40vh] pt-8">
         {loading && <Spinner label="Searching the archive" />}
         {error && !loading && <ErrorState message={error} />}
 
         {!loading && !error && results && (
           <>
-            <p className="mono border-b border-rule pb-3 text-[9px] tracking-[0.13em] text-dim uppercase">
-              {results.total} result{results.total === 1 ? "" : "s"} for “{results.term}” ·{" "}
-              {results.took}ms
+            <p className="text-lg text-bone-dim">
+              <span className="font-semibold text-bone">
+                {results.total} result{results.total === 1 ? "" : "s"}
+              </span>{" "}
+              for “{results.term}”
             </p>
 
             {results.articles.length === 0 ? (
-              <div className="py-14">
-                <span className="mono text-[11px] text-ghost">00</span>
-                <p className="mono mt-2 text-[9.5px] tracking-[0.2em] text-faint uppercase">
-                  No match
-                </p>
-                <h2 className="mt-3 text-[20px] font-medium tracking-[-0.02em] text-bone">
-                  Nothing in the archive uses that term
+              <div className="mt-6 rounded-3xl bg-paper px-6 py-12 text-center ring-1 ring-rule md:py-16">
+                <h2 className="font-serif text-2xl font-medium text-bone md:text-3xl">
+                  Nothing matches that yet
                 </h2>
-                <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-bone-dim">
+                <p className="mx-auto mt-3 max-w-md text-lg leading-relaxed text-bone-dim">
                   Try a broader technique (injection, privesc), a platform name, or a tool you
                   remember being mentioned.
                 </p>
-                <div className="mt-6 flex flex-wrap gap-2">
+                <div className="mt-7 flex flex-wrap justify-center gap-2.5">
                   {["sql", "linux", "api", "tryhackme"].map((suggestion) => (
                     <button
                       key={suggestion}
@@ -155,9 +151,56 @@ export default function SearchPage() {
                 </div>
               </div>
             ) : (
-              <div className="border-b border-rule">
-                {results.articles.map((article, index) => (
-                  <ArticleRow key={article._id} article={article} index={index + 1} showCover />
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {results.articles.map((article) => (
+                  <Link
+                    key={article._id}
+                    to={articlePath(article)}
+                    className="group flex flex-col overflow-hidden rounded-3xl bg-paper ring-1 ring-rule transition hover:-translate-y-1 hover:ring-signal"
+                  >
+                    {article.coverImage && (
+                      <div className="overflow-hidden bg-paper-2">
+                        <img
+                          src={assetUrl(article.coverImage)}
+                          alt=""
+                          loading="lazy"
+                          className="aspect-[2/1] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex flex-1 flex-col justify-between p-5">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-signal px-3 py-1 text-sm font-semibold text-on-signal">
+                            {article.platform || TYPE_LABELS[article.articleType]}
+                          </span>
+                          {article.isSample && <SampleBadge />}
+                        </div>
+
+                        <h2 className="balance mt-3 font-serif text-xl leading-snug font-medium tracking-[-0.01em] text-bone transition-colors group-hover:text-signal">
+                          {article.title}
+                        </h2>
+
+                        <p className="mt-2 line-clamp-2 text-base leading-relaxed text-bone-dim">
+                          {article.excerpt}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-rule-soft pt-3 text-sm text-dim">
+                        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span>{formatDate(article.publishedAt, "short")}</span>
+                          <span className="text-ghost">·</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Clock size={14} /> {article.readingTime} min
+                          </span>
+                        </span>
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper-2 text-bone transition group-hover:bg-signal group-hover:text-on-signal">
+                          <ArrowUpRight size={16} />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
                 ))}
               </div>
             )}
@@ -165,12 +208,12 @@ export default function SearchPage() {
         )}
 
         {!loading && !error && !results && (
-          <div className="grid gap-10 md:grid-cols-2 md:gap-14">
-            <div>
-              <h2 className="eyebrow border-b border-rule pb-2.5">Browse sections</h2>
-              <ul className="mt-1">
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="rounded-3xl bg-paper p-6 ring-1 ring-rule md:p-8">
+              <h2 className="font-serif text-2xl font-medium text-bone">Browse sections</h2>
+              <ul className="mt-4 space-y-2">
                 {categories.map((category) => (
-                  <li key={category._id} className="border-b border-rule-soft">
+                  <li key={category._id}>
                     <Link
                       to={
                         category.slug === "tutorials"
@@ -179,13 +222,11 @@ export default function SearchPage() {
                             ? "/news"
                             : `/writeups?category=${category.slug}`
                       }
-                      className="group flex items-baseline justify-between py-3"
+                      className="group flex items-center justify-between rounded-2xl px-4 py-3 text-lg text-bone-dim transition hover:bg-paper-2 hover:text-bone"
                     >
-                      <span className="text-[13.5px] text-bone-dim transition-colors group-hover:text-bone">
-                        {category.name}
-                      </span>
-                      <span className="mono text-[9px] text-faint">
-                        {String(category.articleCount ?? 0).padStart(2, "0")}
+                      <span>{category.name}</span>
+                      <span className="rounded-full bg-paper-2 px-3 py-0.5 text-base text-dim transition group-hover:bg-signal group-hover:text-on-signal">
+                        {category.articleCount ?? 0}
                       </span>
                     </Link>
                   </li>
@@ -193,9 +234,9 @@ export default function SearchPage() {
               </ul>
             </div>
 
-            <div>
-              <h2 className="eyebrow border-b border-rule pb-2.5">Frequent tags</h2>
-              <div className="mt-4 flex flex-wrap gap-1.5">
+            <div className="rounded-3xl bg-paper p-6 ring-1 ring-rule md:p-8">
+              <h2 className="font-serif text-2xl font-medium text-bone">Popular tags</h2>
+              <div className="mt-5 flex flex-wrap gap-2.5">
                 {tags.map((tag) => (
                   <button
                     key={tag._id}
@@ -203,16 +244,16 @@ export default function SearchPage() {
                     className="chip"
                     onClick={() => setQuery(tag.name)}
                   >
-                    #{tag.name}
+                    {tag.name}
                   </button>
                 ))}
               </div>
 
-              <p className="mt-8 border-t border-rule pt-5 text-[13px] leading-relaxed text-dim">
+              <p className="mt-8 border-t border-rule pt-5 text-lg leading-relaxed text-bone-dim">
                 Looking for a specific machine? Search the platform name, or open{" "}
                 <Link
                   to="/writeups"
-                  className="text-bone-dim underline decoration-rule underline-offset-4 transition-colors hover:text-signal"
+                  className="text-bone underline decoration-signal underline-offset-4 transition-colors hover:text-signal"
                 >
                   the archive
                 </Link>{" "}

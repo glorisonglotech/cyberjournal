@@ -3,18 +3,42 @@
 A finding that cannot be reproduced by a triager is, operationally, not a finding.
 Report quality determines both payout and how quickly the next report is read.
 
+After you validate a vulnerability, you need to write a report. The report is how you communicate your finding to the security team. A well-written report gets paid faster and builds your reputation. A poorly written report gets rejected or downgraded, even if the vulnerability is real.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Structure a report so triage can act on the first screen.
 - Write reproducible steps without narrating your exploration.
 - State impact in the programme's terms.
 - Handle follow-up questions without weakening the finding.
+- Understand what makes a report effective.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - A validated finding with captured requests.
 - The programme's severity taxonomy.
 - A Markdown editor.
+
+## What makes a good report?
+
+A good report is clear, concise, and complete. It should allow a triager to reproduce the issue and understand the impact within a few minutes.
+
+**Key principles:**
+- **Be specific:** Name the exact endpoint, parameter, and vulnerability type.
+- **Be concise:** Get to the point quickly. Triagers are busy.
+- **Be reproducible:** Anyone following your steps should see the same result.
+- **Be honest:** Do not exaggerate impact or hide preconditions.
+- **Be professional:** Use clear language and proper formatting.
+
+**Why report quality matters:**
+- Triagers read hundreds of reports. A clear report stands out.
+- If they cannot reproduce it, they will reject it.
+- Good reports build trust — triagers will read your future reports faster.
+- Poor reports waste everyone's time and can hurt your reputation.
 
 ## Structure that works
 

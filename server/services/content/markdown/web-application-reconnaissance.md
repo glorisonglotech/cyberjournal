@@ -4,18 +4,42 @@ Reconnaissance for a pentest answers different questions than bounty recon: what
 technology is this, how is it deployed, where are the authentication boundaries,
 and which parts are third-party?
 
+Think of reconnaissance as gathering intelligence before an operation. You would not attack a target without knowing what you are attacking. The same applies to security testing.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Fingerprint the stack without relying on a single header.
 - Discover virtual hosts and non-linked routes.
 - Map authentication and authorisation surfaces.
 - Identify third-party components and their ownership.
+- Build a comprehensive host map that guides your testing.
 
 ## Prerequisites
 
+- **Networking basics:** Complete "Networking basics for security" to understand IP addresses, ports and DNS.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - nmap, whatweb, curl, httpx.
 - Burp Suite for traffic review.
 - The scope document.
+
+## What is reconnaissance?
+
+Reconnaissance (or "recon") is the process of gathering information about a target before testing it. This is not about attacking yet — it is about understanding what you are dealing with.
+
+**Why it matters:**
+- You cannot find vulnerabilities if you do not know what exists.
+- Different technologies have different vulnerabilities.
+- Some parts of the application may be out of scope.
+- Understanding the architecture helps you plan your tests.
+
+**Types of reconnaissance:**
+- **Passive recon:** Gathering information without directly touching the target (DNS records, search engines, public data).
+- **Active recon:** Directly interacting with the target to learn more (port scanning, HTTP requests).
+
+This tutorial focuses on active reconnaissance for web applications.
 
 ## Step 1 — Network position
 

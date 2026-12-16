@@ -1,57 +1,22 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock } from "lucide-react";
+import heroLabImg from "../assets/hero.jpg";
 import { articlesApi, assetUrl, errorMessage } from "../services/api";
 import type { Article, ArticleSummary, Category, PublicStats } from "../types";
 import { usePageMeta } from "../hooks/usePageMeta";
-import {
-  articlePath,
-  difficultyTone,
-  formatDate,
-  padIndex,
-  TYPE_LABELS,
-} from "../lib/format";
+import { articlePath, formatDate, TYPE_LABELS } from "../lib/format";
 import { ErrorState, Spinner, SampleBadge } from "../components/ui";
 
-const FOCUS = [
-  "Web applications",
-  "Linux",
-  "API security",
-  "Privilege escalation",
-  "SOC & detection",
-];
+const pillPrimary =
+  "inline-flex items-center justify-center gap-2 rounded-full bg-signal px-7 py-3.5 text-base font-semibold text-black transition hover:brightness-110 active:scale-[0.98]";
+const pillOutline =
+  "inline-flex items-center justify-center gap-2 rounded-full border border-rule px-7 py-3.5 text-base font-medium text-bone transition hover:border-signal hover:text-signal active:scale-[0.98]";
 
 function categoryHref(category: Category) {
   if (category.slug === "tutorials") return "/tutorials";
   if (category.slug === "cybersecurity-news") return "/news";
-  return `/writeups?category=${category.slug}`;
-}
-
-/* Section heading: same text as before (index, title, right-hand note). */
-function SectionHead({
-  index,
-  right,
-  rule = true,
-  children,
-}: {
-  index: string;
-  right?: ReactNode;
-  rule?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={`flex items-baseline justify-between gap-6 ${
-        rule ? "border-b border-rule pb-3" : ""
-      }`}
-    >
-      <h2 className="flex items-baseline gap-3 text-[15px] font-semibold text-bone">
-        <span className="mono text-[13px] font-normal text-dim">{index}</span>
-        {children}
-      </h2>
-      {right && <span className="text-[14px] text-dim">{right}</span>}
-    </div>
-  );
+  return `/writeups?category=${encodeURIComponent(category.slug)}`;
 }
 
 export default function Home() {
@@ -71,7 +36,6 @@ export default function Home() {
 
   useEffect(() => {
     let alive = true;
-
     const load = async () => {
       setLoading(true);
       setError(null);
@@ -84,9 +48,9 @@ export default function Home() {
         ]);
         if (!alive) return;
         setFeatured(featuredArticle);
-        setArticles(latest.articles);
-        setTotal(latest.pagination.total);
-        setCategories(categoryList);
+        setArticles(latest.articles ?? []);
+        setTotal(latest.pagination?.total ?? 0);
+        setCategories(categoryList ?? []);
         setSummary(archiveStats);
       } catch (caught) {
         if (alive) setError(errorMessage(caught));
@@ -94,421 +58,291 @@ export default function Home() {
         if (alive) setLoading(false);
       }
     };
-
     void load();
     return () => {
       alive = false;
     };
   }, []);
 
-  const stats = useMemo(() => {
-    const writeups = articles.filter((item) => item.articleType === "ctf-writeup").length;
-    const tutorials = articles.filter((item) => item.articleType === "tutorial").length;
-    const platforms = new Set(articles.map((item) => item.platform).filter(Boolean));
-    const newest = [...articles].sort(
-      (a, b) => new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime(),
-    )[0];
-    return { writeups, tutorials, platforms: platforms.size, newest };
-  }, [articles]);
-
-  const latest = articles.filter((item) => item._id !== featured?._id).slice(0, 5);
+  const latest = articles.filter((item) => item._id !== featured?._id).slice(0, 6);
   const [lead, ...rest] = latest;
+  const totals = summary?.totals ?? { published: total, writeups: 0, tutorials: 0, platforms: 0 };
 
-  const totals = summary?.totals ?? {
-    published: total,
-    writeups: stats.writeups,
-    tutorials: stats.tutorials,
-    platforms: stats.platforms,
-  };
+  const statTiles = [
+    { value: totals.published, label: "entries published" },
+    { value: totals.writeups, label: "CTF writeups" },
+    { value: totals.tutorials, label: "tutorials" },
+    { value: totals.platforms, label: "platforms covered" },
+  ];
 
-  if (loading) {
+  if (loading)
     return (
       <div className="shell">
         <Spinner label="Loading the journal" />
       </div>
     );
-  }
-
-  if (error) {
+  if (error)
     return (
       <div className="shell">
         <ErrorState message={error} onRetry={() => window.location.reload()} />
       </div>
     );
-  }
 
   return (
     <>
-      {/* ── Masthead + hero ────────────────────────────────────────────── */}
-      <section className="border-b border-rule">
-        <div className="shell">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-rule py-3 text-[14px] text-dim">
-            <span>Issue 01 · Vol. I</span>
-            <span className="hidden sm:block">Security research / field notes</span>
-            <span>
-              {stats.newest
-                ? `Last entry — ${formatDate(stats.newest.publishedAt, "short")}`
-                : "Inaugural issue"}
-            </span>
+      {/* ── HERO (unchanged apart from the button shape) ── */}
+      <header className="shell pt-10 md:pt-16">
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left — text */}
+          <div className="lg:col-span-7">
+            <p className="text-sm font-medium text-signal">The Glorison Cyber Journal</p>
+            <h1 className="mt-5 font-serif text-[clamp(2.8rem,6.5vw,5.8rem)] leading-[0.95] tracking-[-0.04em] text-bone">
+              I break things
+              <br />
+              <span className="text-bone-dim">to learn how</span>
+              <br />
+              they <em className="font-serif italic text-signal">actually</em> work.
+            </h1>
+            <p className="mt-7 max-w-xl text-base leading-[1.65] text-bone-dim md:text-lg">
+              CTF writeups, tutorials and vulnerability analysis — written so you can reproduce every
+              step, including the parts where I got it wrong first.
+            </p>
+
+            <div className="mt-9 flex flex-wrap items-center gap-6">
+              <Link to="/writeups" className={pillPrimary}>
+                Start reading <ArrowRight size={18} />
+              </Link>
+              <Link
+                to="/about"
+                className="text-sm text-bone-dim underline decoration-ghost underline-offset-8 hover:text-bone hover:decoration-signal"
+              >
+                Who writes this?
+              </Link>
+            </div>
           </div>
 
-          <div className="grid gap-12 pt-14 pb-14 lg:grid-cols-12 lg:gap-0 lg:pt-20 lg:pb-20">
-            <div className="lg:col-span-8 lg:pr-14">
-              <p className="text-[16px] font-medium text-signal">Glorison Cyber Journal</p>
-
-              <h1 className="display mt-5 font-serif text-[clamp(2.6rem,6.2vw,5.5rem)] leading-[1.02] font-medium tracking-[-0.025em] text-bone">
-                Breaking things,
+          {/* Right — image beside the text */}
+          <div className="relative mx-auto w-full max-w-md lg:col-span-5 lg:justify-self-end">
+            <div className="relative z-10 -mb-4 ml-3 inline-block rounded-xl border border-rule bg-ink px-4 py-3 shadow-lg">
+              <p className="font-mono text-xs leading-snug text-bone-dim">
+                <span className="text-signal">$</span> whoami
                 <br />
-                understanding <span className="text-signal italic">why</span>,
-                <br />
-                documenting the process.
-              </h1>
-
-              <p className="mt-10 max-w-xl text-[18px] leading-relaxed text-bone-dim">
-                A personal publication of CTF writeups, hands-on tutorials and vulnerability
-                analysis — written the way technical notes should be: reproducible, honest about
-                what failed, and specific about the fix.
+                <span className="text-bone">glorison — break, learn, document</span>
               </p>
+            </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
-                <Link to="/writeups" className="btn btn-primary">
-                  Explore writeups <ArrowRight size={15} />
-                </Link>
-                <Link
-                  to="/tutorials"
-                  className="group inline-flex items-center gap-1.5 text-[16px] text-bone underline decoration-ghost underline-offset-[6px] transition-colors hover:decoration-signal"
-                >
-                  Browse tutorials
-                  <ArrowUpRight
-                    size={14}
-                    className="text-dim transition-colors group-hover:text-signal"
-                  />
-                </Link>
+            <figure className="rotate-[2.5deg] rounded-sm bg-paper p-3 pb-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] ring-1 ring-rule transition-transform duration-500 hover:rotate-0">
+              <img
+                src={heroLabImg}
+                alt="Hooded hacker standing in formation on a dark background"
+                className="aspect-[4/5] w-full rounded-sm object-cover"
+                loading="eager"
+              />
+              <figcaption className="flex items-center justify-between px-1.5 pt-3 text-xs text-dim">
+                <span className="font-mono">fig. 01 — in the lab</span>
+                <span className="text-signal">● live</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+
+        {/* Stats — friendly tiles with readable sizes */}
+        <div className="mt-16 md:mt-20">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+            {statTiles.map((tile) => (
+              <div key={tile.label} className="rounded-2xl bg-paper px-5 py-5 ring-1 ring-rule md:px-6 md:py-6">
+                <p className="font-serif text-4xl leading-none text-bone md:text-5xl">{tile.value}</p>
+                <p className="mt-3 text-base text-bone-dim">{tile.label}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 text-base text-dim">
+            Everything here was tested in authorised labs or on retired targets.
+          </p>
+        </div>
+      </header>
+
+      {/* ── FEATURED ── */}
+      {featured && (
+        <section className="shell mt-16 md:mt-24">
+          <Link
+            to={articlePath(featured)}
+            className="group block overflow-hidden rounded-[2rem] bg-paper ring-1 ring-rule transition hover:ring-signal"
+          >
+            <div className="relative overflow-hidden bg-paper-2">
+              {featured.coverImage ? (
+                <img
+                  src={assetUrl(featured.coverImage)}
+                  alt=""
+                  className="aspect-[16/9] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03] md:aspect-[21/9]"
+                />
+              ) : (
+                <div className="aspect-[16/9] w-full bg-paper-2 md:aspect-[21/9]" />
+              )}
+              <div className="absolute left-4 top-4 flex gap-2 md:left-6 md:top-6">
+                <span className="rounded-full bg-bone px-4 py-2 text-sm font-semibold text-black">
+                  Featured
+                </span>
+                {featured.isSample && <SampleBadge />}
               </div>
             </div>
 
-            <aside className="self-start rounded-md bg-paper-2 p-6 md:p-7 lg:col-span-4">
-              <div className="flex items-baseline justify-between">
-                <span className="mono text-[13px] text-bone">journal.status</span>
-                <span className="flex items-center gap-1.5 text-[13px] text-ok">
-                  <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" /> live
-                </span>
-              </div>
-
-              <dl className="mt-5">
-                {[
-                  ["Entries", padIndex(totals.published)],
-                  ["Writeups", padIndex(totals.writeups)],
-                  ["Tutorials", padIndex(totals.tutorials)],
-                  ["Platforms", padIndex(totals.platforms)],
-                  ["Sections", padIndex(categories.length)],
-                ].map(([label, value]) => (
-                  <div className="flex items-baseline gap-3 py-1.5" key={label}>
-                    <dt className="text-[16px] text-bone-dim">{label}</dt>
-                    <span className="leader" aria-hidden="true" />
-                    <dd className="mono text-[15px] text-bone">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <p className="mono mt-6 border-t border-rule pt-5 text-[13px] leading-relaxed text-dim">
-                ~/journal <span className="text-ghost">—</span>{" "}
-                <span className="text-bone-dim">flag&#123;read_the_error_message&#125;</span>
-              </p>
-
-              <p className="mt-4 text-[14px] leading-relaxed text-dim">
-                All testing performed in authorised labs or against retired targets.
-              </p>
-            </aside>
-          </div>
-
-          <ul className="flex flex-wrap gap-x-10 gap-y-3 border-t border-rule py-6">
-            {FOCUS.map((item, index) => (
-              <li key={item} className="flex items-baseline gap-2.5 text-[16px] text-bone-dim">
-                <span className="mono text-[12px] text-dim">{padIndex(index + 1)}</span>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* ── Front page: featured + latest side by side ─────────────────── */}
-      <section className="shell py-14 md:py-20">
-        <div className="grid gap-16 lg:grid-cols-12 lg:gap-0">
-          {featured && (
-            <div className="lg:col-span-7 lg:border-r lg:border-rule lg:pr-12">
-              <SectionHead index="01" right="Selected by the author">
-                Featured publication
-              </SectionHead>
-
-              <Link
-                to={articlePath(featured)}
-                className="group mt-8 block overflow-hidden rounded-sm border border-rule bg-paper"
-                aria-label={featured.title}
-              >
-                {featured.coverImage ? (
-                  <img
-                    src={assetUrl(featured.coverImage)}
-                    alt=""
-                    loading="eager"
-                    className="aspect-[16/10] w-full object-cover"
-                  />
-                ) : (
-                  <div className="aspect-[16/10] w-full bg-paper-2" />
-                )}
-              </Link>
-              <div className="mt-3 flex items-center justify-between text-[14px] text-dim">
-                <span>Fig. 01 — {featured.category?.name}</span>
-                <span>{featured.operatingSystem || "Security"}</span>
-              </div>
-
-              <div className="mt-9">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px]">
+            <div className="grid gap-6 p-6 md:grid-cols-12 md:gap-10 md:p-10">
+              <div className="md:col-span-7">
+                <p className="text-base text-dim">
                   <span className="font-semibold text-signal">
                     {featured.platform || TYPE_LABELS[featured.articleType]}
                   </span>
-                  <span className="text-ghost" aria-hidden="true">
-                    /
-                  </span>
-                  <span className="text-dim">{featured.category?.name}</span>
-                  {featured.isSample && <SampleBadge />}
-                </div>
-
-                <h2 className="balance display mt-4 font-serif text-[clamp(1.9rem,3.2vw,2.8rem)] leading-[1.08] font-medium tracking-[-0.02em] text-bone">
-                  <Link
-                    to={articlePath(featured)}
-                    className="transition-colors hover:text-signal"
-                  >
-                    {featured.title}
-                  </Link>
-                </h2>
-
-                <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-bone-dim">
-                  {featured.excerpt}
+                  <span className="mx-2 text-ghost">·</span>
+                  {featured.category?.name}
+                  <span className="mx-2 text-ghost">·</span>
+                  {formatDate(featured.publishedAt, "short")}
                 </p>
-
-                <dl className="mt-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-5 border-t border-rule pt-6 sm:grid-cols-4">
-                  <div>
-                    <dt className="text-[14px] text-dim">Platform</dt>
-                    <dd className="mt-0.5 text-[16px] text-bone">{featured.platform || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[14px] text-dim">Difficulty</dt>
-                    <dd className={`mt-0.5 text-[16px] ${difficultyTone(featured.difficulty)}`}>
-                      {featured.difficulty || "—"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[14px] text-dim">Published</dt>
-                    <dd className="mt-0.5 text-[16px] text-bone">
-                      {formatDate(featured.publishedAt, "short")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[14px] text-dim">Reading</dt>
-                    <dd className="mt-0.5 text-[16px] text-bone">{featured.readingTime} min</dd>
-                  </div>
-                </dl>
-
-                <Link
-                  to={articlePath(featured)}
-                  className="group mt-9 inline-flex items-center gap-2 text-[16px] font-medium text-bone underline decoration-signal underline-offset-[6px] transition-colors hover:text-signal"
-                >
-                  Read the publication
-                  <ArrowRight
-                    size={15}
-                    className="transition-transform group-hover:translate-x-0.5"
-                  />
-                </Link>
+                <h2 className="mt-3 font-serif text-[clamp(2rem,4vw,3.2rem)] leading-[1.08] tracking-[-0.02em] text-bone transition-colors group-hover:text-signal">
+                  {featured.title}
+                </h2>
+              </div>
+              <div className="flex flex-col items-start justify-between gap-6 md:col-span-5">
+                <p className="text-lg leading-relaxed text-bone-dim">{featured.excerpt}</p>
+                <span className={`${pillPrimary} group-hover:brightness-110`}>
+                  Read the writeup
+                  <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+                </span>
               </div>
             </div>
+          </Link>
+        </section>
+      )}
+
+      {/* ── LATEST ── */}
+      <section className="shell mt-20 md:mt-28">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-serif text-[clamp(2rem,4vw,3rem)] leading-none tracking-[-0.02em] text-bone">
+              Fresh from the lab
+            </h2>
+            <p className="mt-3 text-lg text-bone-dim">The newest things I&apos;ve cracked, fixed or finally understood.</p>
+          </div>
+          <Link to="/writeups" className={pillOutline}>
+            See all entries <ArrowRight size={18} />
+          </Link>
+        </div>
+
+        <div className="mt-10 grid gap-5 md:grid-cols-2">
+          {lead && (
+            <Link
+              to={articlePath(lead)}
+              className="group flex flex-col justify-between rounded-3xl bg-paper p-7 ring-1 ring-rule transition hover:-translate-y-1 hover:ring-signal md:col-span-2 md:p-10"
+            >
+              <div>
+                <span className="inline-block rounded-full bg-signal px-4 py-1.5 text-sm font-semibold text-black">
+                  Newest
+                </span>
+                <h3 className="mt-5 max-w-3xl font-serif text-[clamp(1.8rem,3.4vw,2.8rem)] leading-[1.1] text-bone transition-colors group-hover:text-signal">
+                  {lead.title}
+                </h3>
+                <p className="mt-4 line-clamp-3 max-w-2xl text-lg leading-relaxed text-bone-dim">{lead.excerpt}</p>
+              </div>
+              <p className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-dim">
+                <span>{lead.platform || lead.category?.name}</span>
+                <span className="text-ghost">·</span>
+                <span>{formatDate(lead.publishedAt, "short")}</span>
+                <span className="text-ghost">·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock size={16} /> {lead.readingTime} min read
+                </span>
+              </p>
+            </Link>
           )}
 
-          <div className={featured ? "lg:col-span-5 lg:pl-12" : "lg:col-span-12"}>
-            <SectionHead
-              index="02"
-              right={
-                <Link to="/writeups" className="transition-colors hover:text-bone">
-                  Full archive →
-                </Link>
-              }
+          {rest.map((article) => (
+            <Link
+              key={article._id}
+              to={articlePath(article)}
+              className="group flex flex-col justify-between rounded-3xl bg-paper p-6 ring-1 ring-rule transition hover:-translate-y-1 hover:ring-signal md:p-7"
             >
-              Latest publications
-            </SectionHead>
-
-            {lead && (
-              <article className="mt-8">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px]">
-                  <span className="font-semibold text-signal">Most recent</span>
-                  <span className="text-dim">{TYPE_LABELS[lead.articleType]}</span>
-                  {lead.isSample && <SampleBadge />}
-                </div>
-
-                <h3 className="balance mt-4 font-serif text-[clamp(1.6rem,2.4vw,2.1rem)] leading-[1.12] font-medium tracking-[-0.02em] text-bone">
-                  <Link
-                    to={articlePath(lead)}
-                    className="transition-colors hover:text-signal"
-                  >
-                    {lead.title}
-                  </Link>
-                </h3>
-
-                <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-bone-dim">
-                  {lead.excerpt}
+              <div>
+                <p className="text-base font-medium text-signal">
+                  {article.platform || TYPE_LABELS[article.articleType]}
                 </p>
-
-                <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[14px] text-dim">
-                  {[
-                    lead.platform || lead.category?.name,
-                    formatDate(lead.publishedAt, "short"),
-                    `${lead.readingTime} min`,
-                  ]
-                    .filter(Boolean)
-                    .map((item) => (
-                      <span key={String(item)}>{item}</span>
-                    ))}
-                </div>
-
-                {lead.tags.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1">
-                    {lead.tags.slice(0, 5).map((tag) => (
-                      <span key={tag} className="mono text-[13px] text-dim">
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </article>
-            )}
-
-            {rest.length > 0 && (
-              <div className="mt-9 border-t border-rule">
-                {rest.map((article, index) => (
-                  <article key={article._id} className="border-b border-rule">
-                    <Link
-                      to={articlePath(article)}
-                      className="group grid grid-cols-[2rem_1fr] gap-4 py-5"
-                    >
-                      <span className="mono pt-1.5 text-[13px] text-dim">
-                        {padIndex(index + 2)}
-                      </span>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-dim">
-                          <span className="font-semibold text-bone-dim">
-                            {article.platform || TYPE_LABELS[article.articleType]}
-                          </span>
-                          <span>{formatDate(article.publishedAt, "short")}</span>
-                          {article.isSample && <SampleBadge />}
-                        </div>
-                        <h3 className="balance mt-1.5 font-serif text-[20px] leading-snug font-medium tracking-[-0.01em] text-bone transition-colors group-hover:text-signal">
-                          {article.title}
-                        </h3>
-                        <span className="mt-2 inline-flex items-center gap-1 text-[14px] text-dim transition-colors group-hover:text-bone-dim">
-                          {article.readingTime} min
-                          <ChevronRight
-                            size={14}
-                            className="transition-transform group-hover:translate-x-0.5 group-hover:text-signal"
-                          />
-                        </span>
-                      </div>
-                    </Link>
-                  </article>
-                ))}
+                <h3 className="mt-2 font-serif text-2xl leading-snug text-bone transition-colors group-hover:text-signal">
+                  {article.title}
+                </h3>
               </div>
-            )}
-          </div>
+              <div className="mt-6 flex items-center justify-between gap-4 text-base text-dim">
+                <span>
+                  {formatDate(article.publishedAt, "short")} · {article.readingTime} min
+                </span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-paper-2 text-bone transition group-hover:bg-signal group-hover:text-black">
+                  <ArrowUpRight size={18} />
+                </span>
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* ── Categories: heading on the left, index on the right ────────── */}
-      <section className="border-t border-rule">
-        <div className="shell grid gap-8 py-14 md:py-20 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-4">
-            <SectionHead index="03" right={`${categories.length} sections`} rule={false}>
-              Explore categories
-            </SectionHead>
-          </div>
-
-          <ul className="lg:col-span-8">
-            {categories.map((category, index) => (
-              <li key={category._id} className="border-b border-rule">
-                <Link
-                  to={categoryHref(category)}
-                  className={`group grid grid-cols-[2rem_1fr_auto] items-baseline gap-4 py-6 sm:gap-6 ${
-                    index === 0 ? "lg:pt-0" : ""
-                  }`}
-                >
-                  <span className="mono text-[13px] text-dim">{padIndex(index + 1)}</span>
-
-                  <div className="min-w-0">
-                    <h3 className="font-serif text-[clamp(1.45rem,2.4vw,2rem)] leading-tight font-medium tracking-[-0.015em] text-bone transition-colors group-hover:text-signal">
-                      {category.name}
-                    </h3>
-                    <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-dim">
-                      {category.description}
-                    </p>
-                  </div>
-
-                  <span className="flex items-center gap-3 text-[15px] text-dim">
-                    {String(category.articleCount ?? 0).padStart(2, "0")}
-                    <ArrowUpRight
-                      size={16}
-                      className="text-ghost transition-colors group-hover:text-signal"
-                    />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      {/* ── CATEGORIES ── */}
+      <section className="shell mt-20 md:mt-28">
+        <h2 className="max-w-2xl font-serif text-[clamp(2rem,4vw,3rem)] leading-[1.05] tracking-[-0.02em] text-bone">
+          Browse by what you&apos;re trying to break
+        </h2>
+        <div className="mt-8 flex flex-wrap gap-3">
+          {categories.map((category) => (
+            <Link
+              key={category._id}
+              to={categoryHref(category)}
+              className="rounded-full border border-rule bg-paper px-6 py-3.5 text-base text-bone-dim transition hover:border-signal hover:bg-signal hover:text-black"
+            >
+              {category.name}
+              <span className="ml-2.5 rounded-full bg-paper-2 px-2.5 py-0.5 text-sm text-dim">
+                {category.articleCount ?? 0}
+              </span>
+            </Link>
+          ))}
+        </div>
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          {categories.slice(0, 4).map((c) => (
+            <Link
+              key={c._id}
+              to={categoryHref(c)}
+              className="group rounded-2xl bg-paper p-6 ring-1 ring-rule transition hover:ring-signal md:p-7"
+            >
+              <h3 className="font-serif text-xl text-bone transition-colors group-hover:text-signal md:text-2xl">
+                {c.name}
+              </h3>
+              <p className="mt-2 line-clamp-2 text-base leading-relaxed text-bone-dim">{c.description}</p>
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* ── About ──────────────────────────────────────────────────────── */}
-      <section className="border-t border-rule bg-paper-2">
-        <div className="shell py-14 md:py-20">
-          <SectionHead index="04" rule={false}>
-            About the journal
-          </SectionHead>
-
-          <div className="mt-10 grid gap-8 md:grid-cols-12 md:gap-10">
-            <div className="md:col-span-5">
-              <h2 className="display font-serif text-[clamp(1.9rem,3.4vw,2.7rem)] leading-[1.08] font-medium tracking-[-0.02em] text-bone">
-                A working notebook,
-                <br />
-                kept in public.
-              </h2>
-            </div>
-
-            <div className="md:col-span-6 md:col-start-7">
-              <p className="text-[17px] leading-relaxed text-bone-dim">
-                Glorison Cyber Journal is where I document security work as it happens: lab
-                machines broken and rebuilt, vulnerabilities traced to their root cause, and the
-                fixes written in code. It sits alongside my{" "}
-                <a
-                  href="https://glorison.netlify.app/"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="text-bone underline decoration-signal underline-offset-4 transition-colors hover:text-signal"
-                >
-                  main portfolio
-                </a>
-                , which covers the professional side of the same work.
-              </p>
-              <p className="mt-4 text-[17px] leading-relaxed text-bone-dim">
-                The rule for everything published here is simple: if a reader cannot reproduce it
-                from the notes, the notes are not finished.
-              </p>
-
-              <div className="mt-8 flex flex-wrap gap-x-8 gap-y-2 border-t border-rule pt-6 text-[15px] text-bone-dim">
-                <Link to="/about" className="transition-colors hover:text-bone">
-                  Read more about the journal →
-                </Link>
-                <Link to="/search" className="transition-colors hover:text-bone">
-                  Search the archive →
-                </Link>
-              </div>
-            </div>
+      {/* ── ABOUT ── */}
+      <section className="shell mt-20 mb-8 md:mt-28">
+        <div className="rounded-[2rem] bg-paper-2 px-7 py-12 ring-1 ring-rule md:px-14 md:py-16">
+          <h2 className="max-w-xl font-serif text-[clamp(2rem,4vw,3.2rem)] leading-[1.08] text-bone">
+            A working notebook, kept in public.
+          </h2>
+          <p className="mt-6 max-w-2xl text-lg leading-[1.7] text-bone-dim">
+            If you can&apos;t reproduce it from my notes, the notes aren&apos;t finished. That&apos;s
+            the rule here. This journal sits next to my{" "}
+            <a
+              href="https://glorison.netlify.app/"
+              target="_blank"
+              rel="noreferrer noopener"
+              className="text-bone underline decoration-signal underline-offset-4 hover:text-signal"
+            >
+              main portfolio
+            </a>{" "}
+            — same work, less polish, more honest mistakes.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-4">
+            <Link to="/about" className={pillPrimary}>
+              About the journal <ArrowRight size={18} />
+            </Link>
+            <Link to="/search" className={pillOutline}>
+              Search the archive
+            </Link>
           </div>
         </div>
       </section>

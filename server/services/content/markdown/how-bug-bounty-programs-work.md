@@ -5,18 +5,49 @@ the queue explains most of the frustration beginners experience: why a valid bug
 is marked duplicate, why severity feels arbitrary, and why a detailed report can
 sit untouched for a week.
 
+Bug bounty programs are initiatives where organisations pay security researchers (also called bug hunters or ethical hackers) for finding and reporting security vulnerabilities in their software. It is a way for companies to leverage the global security community to find issues that their internal teams might miss.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Describe the lifecycle of a report from submission to payout.
 - Read a programme's policy and predict how it will be triaged.
 - Estimate severity the way a triager does, not the way a scanner does.
 - Handle duplicates, disagreements and scope questions professionally.
+- Understand the business model behind bug bounty programs.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **What is cybersecurity:** Complete "What is cybersecurity? A first-principles introduction" to understand ethical security practice.
 - A platform account.
 - One or two disclosed reports read end to end.
 - Familiarity with CVSS base metrics.
+
+## What is a bug bounty program?
+
+A bug bounty program is a formal arrangement where organisations offer monetary rewards to individuals who discover and report security vulnerabilities. Think of it as a crowdsourced security audit.
+
+**How it works:**
+1. A company launches a program, defining what is in scope (what you can test) and the rewards for different severity levels.
+2. Security researchers test the company's applications within the defined scope.
+3. When a researcher finds a vulnerability, they submit a report through the platform.
+4. The company's security team reviews the report (triage).
+5. If valid, the company fixes the vulnerability and pays the researcher.
+6. The researcher may be credited publicly (depending on disclosure terms).
+
+**Why companies run bug bounties:**
+- Internal teams cannot find everything — fresh eyes help.
+- It is often cheaper than hiring more full-time security staff.
+- It demonstrates a commitment to security to customers.
+- It helps find vulnerabilities before malicious actors do.
+
+**Why researchers participate:**
+- Monetary rewards for findings.
+- Learning and skill development.
+- Building reputation in the security community.
+- Access to real-world targets to practice on.
 
 ## The report lifecycle
 

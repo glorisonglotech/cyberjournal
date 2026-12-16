@@ -4,18 +4,47 @@ The same string is harmless in one part of a page and executable in another. XSS
 testing is the discipline of locating where your input lands and what that context
 does with it.
 
+Cross-site scripting (XSS) is a vulnerability that allows attackers to inject malicious scripts into web pages viewed by other users. When a victim visits the affected page, the malicious script executes in their browser, which can lead to data theft, session hijacking, or other attacks.
+
 ## Learning objectives
+
+By the end of this tutorial you will be able to:
 
 - Identify HTML, attribute, URL, JavaScript and CSS contexts.
 - Test reflected, stored and DOM-based variants separately.
 - Build a proof of concept that demonstrates impact without harming users.
 - Apply output encoding and safe DOM APIs as the fix.
+- Understand what XSS is and how it works.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - A lab with reflected and stored input.
 - Burp Suite and browser DevTools.
 - Basic JavaScript.
+
+## What is cross-site scripting?
+
+Cross-site scripting (XSS) is a security vulnerability that allows an attacker to inject malicious scripts into web pages that are viewed by other users. The script executes in the victim's browser under the context of the vulnerable website.
+
+**How XSS works:**
+1. An application accepts user input without properly validating or encoding it
+2. The application includes that input in a web page
+3. When a victim views the page, the malicious script executes in their browser
+4. The script can access cookies, session data, or perform actions as the victim
+
+**Why XSS matters:**
+- **Session theft:** Steal session cookies to impersonate users
+- **Data theft:** Access sensitive data from the page
+- **Action execution:** Perform actions on behalf of the victim
+- **Phishing:** Inject fake login forms to steal credentials
+- **Defacement:** Modify the appearance of the website
+
+**Types of XSS:**
+- **Reflected XSS:** The malicious script is reflected off the web server, such as in an error message or search result
+- **Stored XSS:** The malicious script is stored on the server and served to users who view the affected page
+- **DOM-based XSS:** The vulnerability exists in client-side code rather than server-side code
 
 ## Contexts and what escapes them
 

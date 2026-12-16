@@ -12,6 +12,8 @@ prevents scope mistakes, noisy history and sessions that cannot be reproduced.
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
 - Burp Suite Community or Professional.
 - Firefox or Chromium with a separate testing profile.
 - A lab target you are authorised to test.

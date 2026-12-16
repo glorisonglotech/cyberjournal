@@ -5,19 +5,49 @@ to test. Screenshots are not an inventory. A folder of tool output is not an
 inventory. An inventory has an owner, a purpose, a technology and a status for
 every entry.
 
+Reconnaissance (often shortened to "recon") is the process of gathering information about a target before testing it. Think of it as gathering intelligence before an operation. You would not attack a target without knowing what you are dealing with — the same applies to security testing.
+
 ## Learning objectives
 
+By the end of this tutorial you will be able to:
+
 - Separate passive from active reconnaissance and know when each is allowed.
-- Enumerate domains, hosts, certificates and technologies without touching the
-  target directly.
+- Enumerate domains, hosts, certificates and technologies without touching the target directly.
 - Produce a deduplicated asset inventory with enough context to prioritise.
 - Recognise when a discovered host is out of scope.
+- Build a systematic approach to gathering information.
 
 ## Prerequisites
 
+- **Networking basics:** Complete "Networking basics for security" to understand DNS and IP addresses.
+- **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - `dig`, `whois`, `curl`.
 - subfinder and amass installed.
 - A notes file per target.
+
+## What is reconnaissance?
+
+Reconnaissance is the information-gathering phase of security testing. Before you can find vulnerabilities, you need to know what exists. Recon helps you discover:
+- Domain names and subdomains
+- IP addresses and hosting information
+- Technologies and frameworks in use
+- Authentication mechanisms
+- Potential attack surfaces
+
+**Why reconnaissance matters:**
+- You cannot find vulnerabilities in systems you do not know about.
+- Different technologies have different vulnerabilities.
+- Some systems may be out of scope or owned by third parties.
+- Understanding the architecture helps you plan your tests effectively.
+
+**Types of reconnaissance:**
+- **Passive reconnaissance:** Gathering information without directly touching the target. This is safer and often reveals more than you might expect.
+- **Active reconnaissance:** Directly interacting with the target to learn more. This is more detectable but provides deeper information.
+
+**When to use each:**
+- Start with passive reconnaissance — it is safe, fast and often sufficient.
+- Use active reconnaissance only when passive sources are exhausted and the programme allows it.
 
 ## Passive first
 

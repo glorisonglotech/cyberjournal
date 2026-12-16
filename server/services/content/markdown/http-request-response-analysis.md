@@ -12,6 +12,7 @@ visible as a mismatch between what the server trusts and what the client control
 
 ## Prerequisites
 
+- **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - A terminal with `curl`.
 - A browser with developer tools.
 - One lab target.
