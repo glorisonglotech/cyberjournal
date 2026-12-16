@@ -10,6 +10,8 @@ server/uploads/*
 !server/uploads/.gitkeep
 
 *.log
+.wrangler
+.dev.vars*
 npm-debug.log*
 .DS_Store
 .vscode/
