@@ -14,7 +14,7 @@
     "seed": "npm --prefix server run seed",
     "build": "npm --prefix client ci && npm --prefix client run build",
     "typecheck": "npm --prefix client run typecheck",
-    "deploy": "npm --prefix client run build && npx --prefix client wrangler deploy",
+    "deploy": "npm --prefix client run build && cd client && npx wrangler deploy",
     "start": "npm --prefix server start"
   },
   "devDependencies": {
