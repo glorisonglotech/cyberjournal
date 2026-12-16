@@ -5,6 +5,7 @@ build/
 .env
 .env.*
 !.env.example
+!client/.env.production
 
 server/uploads/*
 !server/uploads/.gitkeep
