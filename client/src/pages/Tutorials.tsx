@@ -19,7 +19,7 @@ export default function Tutorials() {
     difficulty,
     page,
     limit: LIMIT,
-    sort: "reading",
+    sort: "newest",
   });
 
   usePageMeta({

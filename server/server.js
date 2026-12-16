@@ -120,13 +120,13 @@ async function start() {
     `[db] connected (${connection.mode})${isMemoryMode() ? " — data resets when the API stops" : ""}`,
   );
 
-  if (process.env.NODE_ENV !== "production") {
-    const count = await Article.countDocuments();
-    if (count === 0) {
-      const result = await seedDatabase();
-      if (result.seeded) {
-        console.log(`[seed] inserted ${result.articles} demonstration articles`);
-      }
+  const count = await Article.countDocuments();
+  if (count === 0 || process.env.NODE_ENV === "production") {
+    // In production this is incremental: existing slugs are kept and only
+    // newly added catalogue articles are inserted.
+    const result = await seedDatabase();
+    if (result.seeded) {
+      console.log(`[seed] inserted ${result.articles} catalogue articles`);
     }
   }
 
