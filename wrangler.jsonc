@@ -1,6 +1,6 @@
 {
   "$schema": "./client/node_modules/wrangler/config-schema.json",
-  "name": "glorison-cyber-journal-client",
+  "name": "cyberjournal",
   "compatibility_date": "2026-12-16",
   "assets": {
     "directory": "./client/dist",
