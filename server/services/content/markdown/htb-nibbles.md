@@ -2,7 +2,22 @@
 > **Machine notes.** Credentials and flags are redacted; output is illustrative.
 > Complete the machine on Hack The Box for the real values.
 
-## Executive summary
+## Know — Foundations and terminology
+
+Nibbles is an easy Linux box with a web application, an admin login and a file manager. The path starts with web enumeration, finds a CMS or blog and a hidden admin path, guesses or discovers weak credentials, then abuses an authenticated file upload to get code execution. Local privilege escalation is usually simpler than expected. The box teaches careful web enumeration and checking permissions.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **CMS** | Content management system; Nibbles uses a small blog/CMS with an admin panel. |
+| **Directory enumeration** | Trying paths from a wordlist to find unlinked pages such as admin or login. |
+| **Authenticated file upload** | An upload feature available after logging in, often allowing PHP or plugin files. |
+| **Web shell** | A script placed in a web directory that runs commands when requested. |
+| **Sudo misconfiguration** | A user allowed to run a powerful command via sudo without a password. |
+| **Enumeration script** | A tool such as linpeas that collects local privilege-escalation clues. |
+
+### Executive summary
 
 Nibbles is a web-led Linux machine. A CMS login, a weak credential and an
 authenticated file manager produce code execution. The privilege step is a
@@ -11,7 +26,7 @@ permission review that most people overcomplicate.
 The machine's teaching point is that authenticated web features are still attack
 surface.
 
-## Machine information
+### Machine information
 
 | Field | Value |
 | --- | --- |
@@ -22,14 +37,14 @@ surface.
 | Category | Web exploitation, Linux privilege escalation |
 | Skills | Web enumeration, CMS access, file upload, local enumeration |
 
-## Objectives
+### Objectives
 
 - Enumerate a web application and identify its CMS.
 - Discover a credential clue that the page itself exposes.
 - Use an authenticated feature to gain execution.
 - Escalate using a file permission issue rather than a kernel exploit.
 
-## Tools used
+### Tools used
 
 | Tool | Purpose |
 | --- | --- |
@@ -38,7 +53,23 @@ surface.
 | Burp Suite | Request manipulation |
 | `linpeas` | Local enumeration (optional) |
 
-## Initial reconnaissance
+## Understand — How it works under the hood
+
+A web server hosts a site whose HTML or JavaScript references a hidden admin path. Directory enumeration confirms it. Weak credentials give access to the admin panel, which includes a file upload or editor. If the upload accepts executable server-side files and stores them in the web root, requesting the uploaded file runs code as the web user. For privilege escalation, check sudo -l, SUID files and scripts owned by the user that root runs. Often a simple sudo rule is enough; a long enumeration script is unnecessary.
+
+### How it works, step by step
+
+1. **Enumerate web.** Run Nmap, view source and use gobuster or feroxbuster with a sensible list.
+2. **Find admin access.** Locate the login page and test a small set of weak credentials or documented lab hints.
+3. **Upload a shell.** Use the admin file manager to upload a minimal web shell in a format the server executes.
+4. **Get a foothold.** Request the uploaded file and run basic commands as the web user.
+5. **Escalate.** Check sudo -l and permissions, then use the simplest path to root.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Initial reconnaissance
 
 ```bash
 nmap -Pn -sV -sC -p- <machine-ip> -oN nmap-nibbles.txt
@@ -53,7 +84,7 @@ curl -s http://<machine-ip>/ | sed -n '1,80p'
 
 A comment pointing to a directory is the intended hint, not a mistake.
 
-## Enumeration
+### Enumeration
 
 ```bash
 gobuster dir -u http://<machine-ip>/ -w /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt -x php,txt
@@ -71,7 +102,7 @@ Look for:
 - A login panel.
 - An admin directory with a file manager.
 
-## Vulnerability identification
+### Vulnerability identification
 
 Three issues compose the chain:
 
@@ -83,7 +114,7 @@ Three issues compose the chain:
 Individually: information disclosure, weak authentication, unrestricted upload.
 Together: remote code execution.
 
-## Exploitation
+### Exploitation
 
 Authenticate to the admin panel and locate the file manager. Upload a small PHP
 webshell:
@@ -100,7 +131,7 @@ curl -s 'http://<machine-ip>/<upload-path>/<file>.php?cmd=id'
 
 That output is the finding's evidence. Keep the command read-only.
 
-## Privilege escalation
+### Privilege escalation
 
 Enumerate as the web user:
 
@@ -131,7 +162,7 @@ revert.
 > your home directory, or a writable path outside `/tmp`. That is usually the
 > intended route.
 
-## Flags and completion evidence
+### Flags and completion evidence
 
 Flags are redacted. Record:
 
@@ -139,14 +170,31 @@ Flags are redacted. Record:
 - The upload path and filename.
 - The writable file and its owner/mode.
 
-## Lessons learned
+## Master — Advanced edge cases, chaining and defense
+
+Masters verify how uploads are stored and what user the web server runs as. They prefer a minimal proof over a full interactive shell and clean up uploaded files at the end. For privilege escalation they start with sudo -l, id and file permissions before running automated scripts. They explain the root cause: weak credentials, unrestricted upload of executable files and an over-broad sudo rule. They also test whether the upload path is predictable and whether a web application firewall can be bypassed.
+
+### Defense and remediation
+
+- Enforce strong unique credentials and MFA on admin panels; limit login attempts.
+- Allow-list upload types, rename files, store outside the web root and disable execution in upload directories.
+- Grant only exact sudo commands and audit file permissions and scheduled jobs.
+
+### Common beginner mistakes
+
+- Using a huge wordlist before checking page source and robots.txt.
+- Uploading a full reverse-shell payload when a simple command shell proves access.
+- Running a long enumeration script before checking sudo -l.
+- Forgetting to remove the uploaded web shell after the lab.
+
+### Lessons learned
 
 - HTML comments are part of the attack surface.
 - Authenticated features deserve the same testing as public ones.
 - Upload restrictions must be enforced by content and storage location.
 - Permission reviews beat kernel exploits for stability.
 
-## Mitigation and remediation
+### Mitigation and remediation
 
 | Issue | Control |
 | --- | --- |
@@ -155,7 +203,7 @@ Flags are redacted. Record:
 | Unrestricted upload | Content validation, non-executable storage |
 | Writable scripts run as root | Correct ownership and permissions |
 
-## References
+### References
 
 - Hack The Box — Nibbles.
 - OWASP — File Upload Cheat Sheet.

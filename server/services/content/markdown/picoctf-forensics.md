@@ -1,4 +1,18 @@
-## Executive Summary
+## Know — Foundations and terminology
+
+Forensics challenges ask you to recover hidden or deleted information from files, disks and memory. A common challenge gives you an image or archive whose visible content is only the first layer. Metadata, appended archives, strings and steganography are checked in a fixed order so you do not waste time guessing. ExifTool reads metadata, binwalk finds embedded files, strings finds readable text and zsteg tests PNG/BMP least-significant-bit data.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Metadata** | Data about a file, such as camera model, timestamps, GPS coordinates or software comments (EXIF is one format). |
+| **File carving** | Recovering an embedded or deleted file from raw bytes using signatures such as ZIP headers. |
+| **Magic bytes** | The first bytes of a file identify its real type, such as PK for ZIP or PNG for PNG. |
+| **Steganography** | Hiding a message inside another medium, often in image pixels or appended data. |
+| **Encoding** | Representing data in another form, such as base64 or hex; unlike encryption it needs no key. |
+
+### Executive Summary
 
 Forensics challenges are exercises in ordering. A file arrives with a misleading extension, a payload hidden in metadata, an appended archive, or three layers of encoding. The people who solve them quickly are not guessing — they are running the same triage sequence every time, cheapest check first.
 
@@ -7,7 +21,7 @@ This is that sequence, written as a routine you can reuse.
 > [!NOTE]
 > Demonstration writeup. The artefacts and flag are redacted; the methodology is the content.
 
-## Introduction
+### Introduction
 
 | Item | Value |
 | --- | --- |
@@ -17,7 +31,23 @@ This is that sequence, written as a routine you can reuse.
 | Artefact | `challenge.jpg` |
 | Focus | Metadata, carving, encoding |
 
-## Step 1 — Identify before you analyse
+## Understand — How it works under the hood
+
+A file format is a container with defined structures. Extra bytes appended after the logical end of a JPEG are ignored by viewers but can hold a ZIP archive. EXIF is a metadata block with tags that often contain comments or GPS data. binwalk scans for known signatures and reports offsets. When pixels are the medium, steganography tools change low-order bits in ways the eye barely notices. Each layer requires first identifying what you are looking at, then removing that layer so you can see the next.
+
+### How it works, step by step
+
+1. **Fingerprint.** Run file and a hash check to confirm the real format, then record hashes.
+2. **Read metadata.** Run exiftool on the file and look for comments, authors and coordinates.
+3. **Find embedded content.** Run binwalk and strings to spot archives, URLs and readable fragments.
+4. **Carve and extract.** Cut the embedded archive at its offset and extract it safely in a dedicated folder.
+5. **Decode and verify.** Reverse encoding or steganography layers and check the recovered flag or evidence.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Step 1 — Identify before you analyse
 
 Extensions lie. Ask the operating system what the file contains:
 
@@ -45,7 +75,7 @@ DECIMAL       HEXADECIMAL     DESCRIPTION
 
 Two signatures. The image is a container.
 
-## Step 2 — Metadata first, always
+### Step 2 — Metadata first, always
 
 ```bash
 exiftool challenge.jpg
@@ -72,7 +102,7 @@ picoCTF{<redacted>}
 > [!TIP]
 > `exiftool -a -u -g1` shows duplicate and unknown tags. Hidden text is often stored in a tag the viewer never displays.
 
-## Step 3 — Strings before steganography
+### Step 3 — Strings before steganography
 
 Before reaching for stego tooling, read the readable bytes:
 
@@ -88,7 +118,7 @@ strings -a -n 6 challenge.jpg | less
 
 `strings` is fast and non-destructive. `steghide` and `zsteg` come after, because they need a passphrase or the right bit plane to produce anything.
 
-## Step 4 — Carve the embedded payload
+### Step 4 — Carve the embedded payload
 
 `binwalk` told us where the archive begins. Extract it without touching the original:
 
@@ -111,7 +141,7 @@ dd if=challenge.jpg of=payload.zip bs=1 skip=98304 status=none
 unzip -l payload.zip
 ```
 
-## Step 5 — Decode in the right order
+### Step 5 — Decode in the right order
 
 Encoded data usually announces itself. Match the alphabet to the decoder:
 
@@ -129,7 +159,7 @@ Chain them only as far as the data requires, verifying each layer rather than pi
 cat payload.txt | base64 -d | xxd -r -p
 ```
 
-## Step 6 — Steganography when the easy paths fail
+### Step 6 — Steganography when the easy paths fail
 
 If metadata and strings are clean and the file is a lossless image, check LSB data:
 
@@ -150,7 +180,7 @@ steghide extract -sf challenge.jpg -p ""
 sha256sum challenge.jpg | tee original.sha256
 ```
 
-## A triage checklist
+### A triage checklist
 
 ```text
 1. file            → true type
@@ -163,15 +193,7 @@ sha256sum challenge.jpg | tee original.sha256
 8. hash + notes    → reproducible evidence
 ```
 
-## Lessons Learned
-
-- **Order beats tooling.** Cheap checks first; each one either answers the question or narrows it.
-- **`file` is authoritative, extensions are not.**
-- **Metadata is the most under-checked surface** in forensic challenges and in real incident response.
-- **Carve, never modify.** Preserve the original and work on copies.
-- **Record hashes** so your findings can be verified later.
-
-## Tools Used
+### Tools Used
 
 | Tool | Purpose |
 | --- | --- |
@@ -182,7 +204,31 @@ sha256sum challenge.jpg | tee original.sha256
 | dd | Manual extraction |
 | zsteg / steghide | Steganalysis |
 
-## References
+## Master — Advanced edge cases, chaining and defense
+
+Experienced analysts preserve evidence and avoid accidental destruction. They work on copies, verify SHA-256 hashes, and keep notes of every extraction offset and tool. They know that binwalk -e extracts recursively, that a zip password may be found in metadata or strings, and that exiftool -a -u -g shows duplicate, unknown and grouped tags. For image stego they compare colour planes, run zsteg with -a and interpret bit order, then try common tools such as steghide or outguess only when the format matches. They distinguish evidence of a hidden file from the actual flag and always verify the final result.
+
+### Defensive lesson for file handling
+
+- Strip metadata from public images and documents if they contain location, author or internal paths.
+- Do not rely on file extensions for type checks; validate magic bytes and scan uploaded content.
+- Treat embedded archives and macros as untrusted and inspect them in an isolated analysis environment.
+
+### Common beginner mistakes
+
+- Changing the original evidence file instead of working on a copy.
+- Running steghide on a PNG or zsteg on a JPEG without checking which formats each tool supports.
+- Stopping at readable strings and missing a later decoding layer.
+
+### Lessons Learned
+
+- **Order beats tooling.** Cheap checks first; each one either answers the question or narrows it.
+- **`file` is authoritative, extensions are not.**
+- **Metadata is the most under-checked surface** in forensic challenges and in real incident response.
+- **Carve, never modify.** Preserve the original and work on copies.
+- **Record hashes** so your findings can be verified later.
+
+### References
 
 - PicoCTF — Forensics category
 - exiftool documentation — tag names and `-a -u -g1`

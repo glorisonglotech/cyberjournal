@@ -1,4 +1,19 @@
-## From proxy to instrument
+## Know — Foundations and terminology
+
+Burp Suite's real power appears after the initial proxy setup. Repeater turns one captured request into a controlled experiment. Intruder automates repeated payload positions for fuzzing, enumeration and credential tests. Match and replace rules modify traffic on the fly, and extensions add targeted checks. A workflow is the habit of organising these tools so tests are repeatable and evidence is easy to find.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Repeater** | A workspace for editing and resending a single request, with a history of responses. |
+| **Intruder** | A request fuzzer with attack types: Sniper, Battering ram, Pitchfork and Cluster bomb. |
+| **Payload position** | A marked place in a request where Intruder inserts payloads, such as §id§. |
+| **Match and replace** | Automatic request or response edits, useful for headers, cookies or disabling client checks. |
+| **Extension** | A BApp plugin that adds functionality, such as Autorize, Param Miner or Logger++. |
+| **Burp Collaborator** | An out-of-band interaction service for detecting blind SSRF, DNS lookups and similar issues. |
+
+### From proxy to instrument
 
 Once scope and interception are configured, Burp becomes a testing instrument:
 Repeater for hypothesis testing, Intruder for controlled variation, and extensions
@@ -6,7 +21,7 @@ for the checks you would otherwise repeat by hand.
 
 Burp Suite is a web application security testing tool. It acts as a proxy between your browser and the target website, allowing you to intercept, inspect, and modify HTTP requests and responses. This makes it an essential tool for manual security testing.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you will be able to:
 
@@ -16,14 +31,30 @@ By the end of this tutorial you will be able to:
 - Select extensions that add value without adding noise.
 - Understand the core Burp Suite components and workflows.
 
-## Prerequisites
+### Prerequisites
 
 - **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
 - Burp Suite with scope configured.
 - A lab target with authentication and at least one parameterised endpoint.
 
-## What is Burp Suite?
+## Understand — How it works under the hood
+
+Repeater works because HTTP is simple: change one byte and observe the effect. Intruder sends many requests with payloads inserted into marked positions. Sniper uses one payload set at one position; Pitchfork pairs payloads; Cluster bomb tries every combination. Response comparison (sort by status, length, words or timing) makes anomalies visible. Match and replace works at the proxy layer, so you can inject a header into every request or alter a response without editing each one. Extensions automate repeated checks but still need human verification.
+
+### How it works, step by step
+
+1. **Send to Repeater.** Capture an interesting request and name the tab with the hypothesis.
+2. **Change one variable.** Re-send and compare status, length, timing and body.
+3. **Set up Intruder carefully.** Mark payload positions, choose attack type, payloads and throttling.
+4. **Filter results.** Sort by length or status and inspect anomalies manually.
+5. **Save evidence.** Export the request, response and a short note of what changed.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### What is Burp Suite?
 
 Burp Suite is an integrated platform for web application security testing. It provides various tools that work together to support the entire testing process, from initial mapping to exploitation.
 
@@ -48,7 +79,7 @@ Burp Suite is an integrated platform for web application security testing. It pr
 - It automates repetitive tasks
 - It is the industry standard for web security testing
 
-## Repeater as a lab notebook
+### Repeater as a lab notebook
 
 Rules that keep Repeater useful after six hours:
 
@@ -61,7 +92,7 @@ Rules that keep Repeater useful after six hours:
 Right-click → "Send to Repeater" from any proxy history item keeps the original
 request intact.
 
-## Intruder attack types
+### Intruder attack types
 
 | Type | Question it answers |
 | --- | --- |
@@ -79,7 +110,7 @@ Examples:
 Intruder in Community edition is throttled. For volume work, export the request
 and use ffuf, then replay interesting results in Repeater.
 
-## Payload processing
+### Payload processing
 
 Useful for access-control and parser tests:
 
@@ -95,7 +126,7 @@ Payload: 100..200
 Processing: add prefix "/api/users/"
 ```
 
-## Match and replace
+### Match and replace
 
 Proxy → Options → Match and replace. Practical rules:
 
@@ -108,7 +139,7 @@ Proxy → Options → Match and replace. Practical rules:
 
 Disable rules after use. A forgotten rule contaminates evidence.
 
-## Extensions worth installing
+### Extensions worth installing
 
 | Extension | Purpose |
 | --- | --- |
@@ -121,7 +152,7 @@ Disable rules after use. A forgotten rule contaminates evidence.
 Install few, understand each. An extension you cannot explain is a source of false
 positives.
 
-## Organising an engagement
+### Organising an engagement
 
 ```text
 engagement/
@@ -135,7 +166,7 @@ engagement/
 Export requests with right-click → "Copy to file". Keep the session's cookies out
 of committed notes.
 
-## Comparing responses
+### Comparing responses
 
 Burp Comparer highlights differences between two responses. Use it to:
 
@@ -149,7 +180,17 @@ For large bodies, diff in the terminal:
 diff <(jq -S . a.json) <(jq -S . b.json)
 ```
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Advanced testers automate repetition without losing judgement. They use Turbo Intruder for high-concurrency race tests, not Intruder's default sequential mode. They use Param Miner to discover unlinked parameters, Autorize to replay requests with low-privilege cookies and Logger++ to search traffic. They configure match and replace to add headers or replace tokens across a session, and they disable it afterwards to avoid contaminating later work. They also know when curl or a Python script is clearer and faster than Burp.
+
+### Workflow hygiene
+
+- Throttle Intruder and never use it for high-volume attacks without written permission.
+- Name every Repeater tab and save raw requests so evidence is reproducible.
+- Remove all match-and-replace rules, extensions and injected headers when the test ends.
+
+### Common mistakes
 
 - Twenty unnamed Repeater tabs and no idea which one had the finding.
 - Using Cluster bomb when Sniper answers the question.
@@ -157,7 +198,7 @@ diff <(jq -S . a.json) <(jq -S . b.json)
 - Trusting Intruder's throttled timing for rate-limit conclusions.
 - Installing extensions that generate findings you cannot verify.
 
-## Toolbox
+### Toolbox
 
 | Need | Tool |
 | --- | --- |
@@ -167,7 +208,7 @@ diff <(jq -S . a.json) <(jq -S . b.json)
 | Comparison | Comparer |
 | Authorisation sweeps | Autorize |
 
-## Practice lab
+### Practice lab
 
 1. Rename and annotate three Repeater tabs during a test.
 2. Use Sniper to enumerate ten IDs and identify a valid one.
@@ -175,7 +216,7 @@ diff <(jq -S . a.json) <(jq -S . b.json)
 4. Use Comparer on two role responses to find a hidden field.
 5. Export the decisive request for a finding.
 
-## Further reading
+### Further reading
 
 - PortSwigger — Burp Suite documentation.
 - PortSwigger Academy — Burp Intruder and Repeater labs.

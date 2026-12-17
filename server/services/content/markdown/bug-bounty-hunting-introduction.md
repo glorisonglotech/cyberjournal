@@ -1,4 +1,19 @@
-## Why most beginners stall
+## Know — Foundations and terminology
+
+Bug bounty hunting is paid, authorised testing of software a company owns. You look for security flaws inside a written policy and report them with enough evidence for a triage team to reproduce. Beginners often fail because they pick oversaturated targets, ignore scope, or send vague reports, not because they cannot hack. A realistic start is one programme, one asset type and one skill at a time.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Programme** | A company's published bounty scheme with scope, rules and reward ranges. |
+| **Scope** | The domains, apps and vulnerability types you may test, and the techniques that are forbidden. |
+| **Triage** | The process where a programme validates, rates and assigns your report. |
+| **Duplicate** | A report for a bug the programme already knows about; usually gets no reward. |
+| **Proof of concept (PoC)** | The smallest repeatable set of steps and evidence that shows the bug has real impact. |
+| **Signal-to-noise** | The share of your reports that are valid and in scope; it affects your reputation. |
+
+### Why most beginners stall
 
 Bug bounty hunting looks like a shortcut into security work. In practice it is a
 market: thousands of testers look at the same endpoints, and the ones who earn
@@ -14,7 +29,7 @@ notes, no hypothesis, no proof.
 > Everything in this tutorial is for authorised testing. A programme's scope page
 > is the only permission you have. Reading it is step zero, not paperwork.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you should be able to:
 
@@ -23,14 +38,30 @@ By the end of this tutorial you should be able to:
 - Run a repeatable testing loop on one target for a fixed time box.
 - Decide when a finding is ready to report.
 
-## Prerequisites
+### Prerequisites
 
 - **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
 - A working Burp Suite Community installation and a browser configured to proxy through it.
 - An account on one platform (HackerOne, Bugcrowd or Intigriti).
 
-## Step 1 — Pick a programme you can actually finish
+## Understand — How it works under the hood
+
+A bounty programme is a market for verified risk. The company pays for findings it did not know about and can reproduce. Your work therefore has two products: the vulnerability and the evidence. Hunting works as a loop: choose a target with a manageable surface, learn its behaviour as a normal user, form a hypothesis about where trust is misplaced, test it with minimal disruption, and record the exact request and response. Time is your main cost, so choosing a small scope where you can become fast beats scanning every target with the same generic tool.
+
+### How it works, step by step
+
+1. **Choose a programme.** Pick one with a clear scope, active triage and a surface you can understand.
+2. **Read the rules.** Note allowed hosts, forbidden techniques and out-of-scope bug classes.
+3. **Map the app.** Create accounts and learn the normal workflows before testing.
+4. **Test one hypothesis.** Change one thing at a time and compare it with a baseline response.
+5. **Report or discard.** Write a reproducible report for a real finding; discard noise quickly.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Step 1 — Pick a programme you can actually finish
 
 Three filters matter more than payout size:
 
@@ -47,7 +78,7 @@ Avoid, for now: programmes whose scope is "all subdomains of a global brand",
 programmes with no disclosed reports, and programmes that forbid automated
 scanning if automation is the only technique you have.
 
-## Step 2 — Read the scope like a contract
+### Step 2 — Read the scope like a contract
 
 Write the scope into a table before touching a tool. Include the exact hostname,
 the asset type, and any explicit exclusions.
@@ -68,7 +99,7 @@ Two rules that prevent most bans:
 2. **Do not test what you cannot attribute.** If you cannot explain who owns the
    host, ask the programme before testing it.
 
-## Step 3 — Build an inventory, not a screenshot folder
+### Step 3 — Build an inventory, not a screenshot folder
 
 For each in-scope host, record five things:
 
@@ -90,7 +121,7 @@ while read -r host; do
 done < hosts.txt | tee inventory.tsv
 ```
 
-## Step 4 — Work one hypothesis at a time
+### Step 4 — Work one hypothesis at a time
 
 A hypothesis is a sentence you can disprove:
 
@@ -107,7 +138,7 @@ if it is not confirmed, write down why and move on.
 > three hours later, you will not remember which account, which request, or which
 > header produced it.
 
-## Step 5 — Know when you have a finding
+### Step 5 — Know when you have a finding
 
 A reportable finding has four properties:
 
@@ -119,7 +150,7 @@ A reportable finding has four properties:
 If any of the four is missing, you have a lead, not a finding. Leads are still
 valuable: they are what you return to when you understand the application better.
 
-## A six-month plan that works
+### A six-month plan that works
 
 | Month | Focus | Output |
 | --- | --- | --- |
@@ -133,7 +164,17 @@ valuable: they are what you return to when you understand the application better
 The output column matters more than the month. Hunting without artefacts is
 practice without feedback.
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Experienced hunters specialise. They build small automation for repetitive checks, then spend their time on business logic, authorisation boundaries and integrations that scanners cannot judge. They track targets over time and look for new features, new API versions and forgotten subdomains. They keep a personal rule: prove impact, minimise harm, never touch another user's real data. They also manage energy: scope reconnaissance windows, avoid burnout and treat a duplicate as data about where to look next.
+
+### Rules that keep you welcome
+
+- Test only assets listed in the programme's scope and follow every exclusion.
+- Stop as soon as you prove access; do not download more data than needed.
+- Report privately through the programme and give the vendor time to fix before publishing.
+
+### Common mistakes
 
 - **Tool-first testing.** Running `nuclei` against a scope you have not read
   produces noise and, occasionally, a ban.
@@ -145,7 +186,7 @@ practice without feedback.
   user's data to prove a point.
 - **No notes.** The finding you cannot reproduce is the finding you cannot report.
 
-## Toolbox
+### Toolbox
 
 | Purpose | Tool | Note |
 | --- | --- | --- |
@@ -155,7 +196,7 @@ practice without feedback.
 | HTTP client | curl | Reproducible evidence |
 | Notes | Markdown + screenshots | Timestamp everything |
 
-## Practice lab
+### Practice lab
 
 1. Create a free HackerOne or Bugcrowd account and read three programme briefs.
 2. For each, write the scope table from Step 2 without opening any tool.
@@ -164,7 +205,7 @@ practice without feedback.
 5. Publish nothing; instead, write a one-page internal report as if you were
    submitting it, and check it against the four properties above.
 
-## Further reading
+### Further reading
 
 - OWASP Web Security Testing Guide — testing framework and per-class checklists.
 - PortSwigger Web Security Academy — free labs for every class referenced here.

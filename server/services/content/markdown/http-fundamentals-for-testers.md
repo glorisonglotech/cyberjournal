@@ -1,4 +1,19 @@
-## The protocol is the attack surface
+## Know — Foundations and terminology
+
+HTTP is the request-response protocol of the web. Every test ultimately changes an HTTP message and observes the reply. For testers, the important parts are methods, status codes, headers, bodies, caching, content negotiation, connections and how proxies normalise or rewrite messages. Small protocol details often become security findings.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Idempotent method** | A method that can be repeated with the same intended effect, such as GET, PUT or DELETE (not always true in practice). |
+| **Status code** | A three-digit result: 200 OK, 201 Created, 301/302 redirect, 401 unauthenticated, 403 forbidden, 404 missing, 405 method not allowed, 429 too many requests, 500 server error. |
+| **Host header** | Names the site the client wants; essential for virtual hosting and sometimes trusted unsafely by apps. |
+| **Cache-Control** | Directives such as no-store, private, max-age that determine whether a response can be cached. |
+| **Content negotiation** | Choosing a representation through Accept, Accept-Language, Accept-Encoding and Content-Type. |
+| **Hop-by-hop header** | A header that applies to one connection, such as Connection or Transfer-Encoding, not the end-to-end message. |
+
+### The protocol is the attack surface
 
 Every request carries assumptions: which method, which host, which credentials,
 which cache. Servers and intermediaries disagree about those assumptions, and
@@ -6,7 +21,7 @@ disagreement is exploitable.
 
 HTTP (Hypertext Transfer Protocol) is the foundation of the web. Every time you visit a website, your browser sends HTTP requests to a server, and the server responds with HTTP responses. Understanding HTTP deeply is essential for security testing because vulnerabilities often live in how HTTP is handled.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you will be able to:
 
@@ -16,7 +31,7 @@ By the end of this tutorial you will be able to:
 - Recognise where proxy and framework interpretations diverge.
 - Understand how HTTP features can become security issues.
 
-## Prerequisites
+### Prerequisites
 
 - **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
@@ -24,7 +39,23 @@ By the end of this tutorial you will be able to:
 - A browser with DevTools.
 - One lab target.
 
-## What is HTTP?
+## Understand — How it works under the hood
+
+A server identifies the target resource from method, path and Host, then applies routing, authentication and application logic. Intermediaries may cache responses, add forwarded headers or normalise paths. Status codes are hints, not guarantees: some apps return 200 with an error body, others return 403 when they mean 404. Caching becomes a vulnerability when a shared cache stores a personalised response. Content negotiation can reveal internal formats. HTTP/2 and connection reuse change how requests are framed. Understanding the protocol helps you see where a proxy and an app may disagree about the same message.
+
+### How it works, step by step
+
+1. **Send a baseline request.** Use curl -i or Burp and read the request and full response.
+2. **Vary one part.** Change method, path, header or body and compare.
+3. **Inspect intermediaries.** Look for Via, Server, Age, X-Cache and forwarded headers.
+4. **Test protocol edges.** Check duplicate headers, path normalisation, encodings and content types.
+5. **Record the exact exchange.** Save raw requests and responses for reproduction.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### What is HTTP?
 
 HTTP is a protocol for transferring data over the internet. It defines how messages are formatted and transmitted, and what actions web servers and browsers should take in response to various commands.
 
@@ -40,7 +71,7 @@ HTTP is a protocol for transferring data over the internet. It defines how messa
 - Understanding HTTP helps you understand what data is being sent and received.
 - Security controls often rely on HTTP headers and methods.
 
-## The lifecycle
+### The lifecycle
 
 ```text
 client -> proxy/CDN -> load balancer -> application -> database
@@ -49,7 +80,7 @@ client -> proxy/CDN -> load balancer -> application -> database
 Each hop may rewrite headers, normalise paths or cache responses. A request that
 looks identical in the browser can arrive differently at the application.
 
-## Methods
+### Methods
 
 | Method | Safe | Idempotent | Notes |
 | --- | --- | --- | --- |
@@ -72,7 +103,7 @@ done
 
 A `DELETE` that succeeds with a normal user token is a finding.
 
-## Status codes in practice
+### Status codes in practice
 
 | Code | Testing meaning |
 | --- | --- |
@@ -88,7 +119,7 @@ A `DELETE` that succeeds with a normal user token is a finding.
 | 429 | Rate limited; note the key |
 | 500 | Error; often leaks detail |
 
-## Headers as contracts
+### Headers as contracts
 
 | Header | Contract |
 | --- | --- |
@@ -107,7 +138,7 @@ Request smuggling lives in `Content-Length` / `Transfer-Encoding` disagreements.
 Cache poisoning lives in `Vary` and unkeyed headers. Both start with reading these
 headers carefully.
 
-## Caching
+### Caching
 
 ```http
 Cache-Control: public, max-age=300
@@ -122,7 +153,7 @@ Vary: Accept-Encoding
 Test: request the same URL with two sessions and compare `Age`, `X-Cache` or
 `CF-Cache-Status`. Identical cached content across users is a data exposure bug.
 
-## Content negotiation
+### Content negotiation
 
 ```http
 Accept: application/json
@@ -136,7 +167,7 @@ curl -s -H 'Accept: application/json' https://target.example/account
 curl -s https://target.example/account.json
 ```
 
-## Connections and HTTP/2
+### Connections and HTTP/2
 
 - HTTP/1.1 keep-alive allows request smuggling via framing.
 - HTTP/2 uses binary framing; downgrade paths can reintroduce ambiguity.
@@ -146,7 +177,7 @@ curl -s https://target.example/account.json
 curl --http2 -sI https://target.example/
 ```
 
-## Encoding and normalisation
+### Encoding and normalisation
 
 | Layer | May normalise |
 | --- | --- |
@@ -164,7 +195,17 @@ for p in '/admin' '/%61dmin' '/admin/' '//admin' '/./admin' '/admin%2f..%2fadmin
 done
 ```
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Advanced testers think in terms of parsers and trust boundaries. They test request smuggling where front-end and back-end disagree about Transfer-Encoding or Content-Length, host header injection in password resets, cache poisoning through unkeyed headers, and method override tricks. They know HTTP/2 pseudo-headers and connection coalescing. They detect when a WAF blocks a payload but the origin would accept an encoded variant. They use tools such as curl, Burp and h2c to confirm behaviour at the wire level, not just in a browser.
+
+### Defense and remediation
+
+- Normalise and validate requests consistently at the edge and application, rejecting ambiguous headers.
+- Set explicit cache rules for authenticated responses and never cache on unkeyed user input.
+- Return correct status codes and avoid exposing internal details through headers or error formats.
+
+### Common mistakes
 
 - Ignoring `HEAD` and `OPTIONS` when testing access control.
 - Assuming a 404 means no resource.
@@ -172,7 +213,7 @@ done
 - Missing cache behaviour on authenticated pages.
 - Forgetting that the proxy may alter headers before the app sees them.
 
-## Toolbox
+### Toolbox
 
 | Purpose | Tool |
 | --- | --- |
@@ -181,7 +222,7 @@ done
 | Header analysis | DevTools |
 | HTTP/2 testing | curl `--http2`, nghttp2 |
 
-## Practice lab
+### Practice lab
 
 1. Send all seven methods to one endpoint and record status codes.
 2. Compare a page with `Accept: text/html` and `application/json`.
@@ -189,7 +230,7 @@ done
 4. Request one protected path in five encodings.
 5. Explain the response differences in terms of intermediaries.
 
-## Further reading
+### Further reading
 
 - RFC 9110 — HTTP semantics.
 - RFC 9111 — HTTP caching.

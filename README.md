@@ -44,7 +44,7 @@ surfaces set into the page.
 glorison-cyber-journal/
 ├── client/
 │   ├── public/
-│   │   ├── covers/                 # hand-drawn SVG cover plates
+│   │   ├── covers/                 # real-world photography covers and credits
 │   │   └── owl-mark.svg            # favicon
 │   └── src/
 │       ├── components/             # nav, footer, markdown renderer, UI primitives

@@ -1,15 +1,43 @@
-# Learning path: from zero to security professional
-
 This tutorial is your roadmap. It lists every tutorial in order, from absolute beginner to advanced. Follow this path to learn in the right sequence, building skills that depend on earlier ones.
 
-## How to use this path
+## Know — Foundations and terminology
+
+A learning path is a map of skills, not a list of videos. This path puts each subject in the order a beginner needs it: first how computers, the web, terminals and networks work; then how to use the core tools; then how to test web, network and cloud systems; and finally how to write findings that other people can act on. Security is layered. A learner who studies SQL injection before HTTP will memorise payloads without understanding where they fit. The order here fixes that.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Curriculum** | The ordered set of topics and exercises you will complete. |
+| **Prerequisite** | Knowledge or access you need before a lesson will make sense. |
+| **Lab** | A safe, authorised environment such as TryHackMe, Hack The Box, PortSwigger Academy or a local virtual machine. |
+| **Deliberate practice** | Focused repetition on one weak skill, with feedback, instead of passively rereading notes. |
+| **Scope** | The written boundary of what you are allowed to test. In a lab it is the assigned machines; in a bounty it is the programme policy. |
+
+### How to use this path
 
 - Start at the top and work down.
 - Do not skip the "Absolute beginner foundations" — they are the foundation for everything else.
 - Each tutorial lists prerequisites. If you have not completed them, go back and do them first.
 - Practice is essential. Every tutorial has a practice section — do it before moving on.
 
-## Phase 1: Absolute beginner foundations
+## Understand — How it works under the hood
+
+Your ability to learn each later topic depends on earlier mental models. Reading an HTTP request makes sense only after you know client, server, request and response. Escalating privileges makes sense only after you know users, files, permissions and processes. Each phase removes a specific blind spot, so the next phase takes less effort. The path also alternates reading with hands-on repetition. That is how the brain turns a fact into a reflex you can use under pressure.
+
+### How it works, step by step
+
+1. **See the whole map.** Read the phases once so you know where each lesson leads.
+2. **Pick one phase at a time.** Complete its lessons and exercises before moving on.
+3. **Do the practice task.** If you cannot solve it without copying, repeat the lesson with the answers hidden.
+4. **Write a short note.** Explain the idea in your own words and record the commands you used in a lab you are allowed to touch.
+5. **Review, then move forward.** Return to old labs at intervals so the skills stay fresh.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Phase 1: Absolute beginner foundations
 
 Start here if you have zero experience. These tutorials assume nothing.
 
@@ -23,7 +51,7 @@ Start here if you have zero experience. These tutorials assume nothing.
 
 **After this phase:** You understand what cybersecurity is, how computers work, how the web works, how to use the terminal, and how networks work. You are ready to start learning tools and techniques.
 
-## Phase 2: Tool fundamentals
+### Phase 2: Tool fundamentals
 
 Now that you have the foundations, learn the tools you will use every day.
 
@@ -35,7 +63,7 @@ Now that you have the foundations, learn the tools you will use every day.
 
 **After this phase:** You can automate tasks, manage your notes and scripts, and write simple security tools.
 
-## Phase 3: Web security fundamentals
+### Phase 3: Web security fundamentals
 
 Start learning how web applications work and how to test them.
 
@@ -48,7 +76,7 @@ Start learning how web applications work and how to test them.
 
 **After this phase:** You understand HTTP deeply, can use Burp Suite, and know the major web vulnerability categories.
 
-## Phase 4: Reconnaissance and enumeration
+### Phase 4: Reconnaissance and enumeration
 
 Before you attack, you must understand the target.
 
@@ -61,7 +89,7 @@ Before you attack, you must understand the target.
 
 **After this phase:** You can map a target's attack surface systematically.
 
-## Phase 5: Web vulnerability testing
+### Phase 5: Web vulnerability testing
 
 Learn to find and exploit the most common web vulnerabilities.
 
@@ -76,7 +104,7 @@ Learn to find and exploit the most common web vulnerabilities.
 
 **After this phase:** You can find and prove the most common web vulnerabilities.
 
-## Phase 6: Advanced web vulnerabilities
+### Phase 6: Advanced web vulnerabilities
 
 More complex attacks that require deeper understanding.
 
@@ -92,7 +120,7 @@ More complex attacks that require deeper understanding.
 
 **After this phase:** You can find complex vulnerabilities that scanners miss.
 
-## Phase 7: Network and system security
+### Phase 7: Network and system security
 
 Beyond web: network scanning, exploitation and privilege escalation.
 
@@ -106,7 +134,7 @@ Beyond web: network scanning, exploitation and privilege escalation.
 
 **After this phase:** You can test network services, exploit known vulnerabilities, and escalate privileges on Linux.
 
-## Phase 8: Methodology and reporting
+### Phase 8: Methodology and reporting
 
 Finding bugs is only half the job. You must also document and report them.
 
@@ -121,7 +149,7 @@ Finding bugs is only half the job. You must also document and report them.
 
 **After this phase:** You can run a full engagement and produce professional reports.
 
-## Phase 9: Bug bounty programme skills
+### Phase 9: Bug bounty programme skills
 
 Specific skills for bug bounty hunting.
 
@@ -135,7 +163,7 @@ Specific skills for bug bounty hunting.
 
 **After this phase:** You can participate in bug bounty programmes effectively.
 
-## Phase 10: Specialised tools
+### Phase 10: Specialised tools
 
 Deep dives into specific tools.
 
@@ -151,7 +179,17 @@ Deep dives into specific tools.
 
 **After this phase:** You have mastered the core security tools.
 
-## Estimated total time
+## Master — Advanced edge cases, chaining and defense
+
+After the first pass, stop following the path mechanically. Find a weakness, such as reading unfamiliar code or explaining a finding, and design a small exercise around it. Build a public-safe notebook with one solved lab per topic, a one-page checklist, and a short report for each finding. Employers and bug bounty triagers care that you can repeat a method, explain impact and communicate clearly, not that you collected more certificates. At master level you read primary sources, rebuild a lab from scratch, and compare your solution with another tester's to find gaps in your reasoning.
+
+### Habits that make the path work
+
+- Stay inside authorised labs until you have written permission for anything else.
+- Keep one notes repository and write down the why, not only the command.
+- Measure progress by completed labs and clear write-ups, not by hours watched.
+
+### Estimated total time
 
 - **Phase 1 (Foundations):** 4 hours
 - **Phase 2 (Tools):** 5.5 hours
@@ -166,7 +204,7 @@ Deep dives into specific tools.
 
 **Total:** ~98 hours of focused learning.
 
-## Tips for success
+### Tips for success
 
 - **Practice every day.** Even 30 minutes is better than nothing.
 - **Take notes.** Write down what you learn in your own words.
@@ -174,7 +212,7 @@ Deep dives into specific tools.
 - **Join a community.** Ask questions, share what you learn.
 - **Do not rush.** Understanding is more important than speed.
 
-## What comes next
+### What comes next
 
 After completing this path, you can:
 - Participate in bug bounty programmes.
@@ -182,7 +220,7 @@ After completing this path, you can:
 - Specialise in a specific area (web, network, cloud, mobile).
 - Contribute to open-source security tools.
 
-## Common mistakes
+### Common mistakes
 
 - Skipping the foundations and jumping straight to tools.
 - Reading tutorials without doing the practice exercises.
@@ -190,7 +228,7 @@ After completing this path, you can:
 - Not taking notes and forgetting what you learned.
 - Giving up when something is hard — security is challenging.
 
-## Practice
+### Practice
 
 No tools needed. Your practice is following the path itself.
 
@@ -199,7 +237,7 @@ No tools needed. Your practice is following the path itself.
 3. Do not move to the next tutorial until you have completed the practice section of the current one.
 4. Track your progress in a notebook or spreadsheet.
 
-## Further reading
+### Further reading
 
 - OWASP Top 10 — https://owasp.org/www-project-top-ten/
 - PortSwigger Web Security Academy — https://portswigger.net/web-security

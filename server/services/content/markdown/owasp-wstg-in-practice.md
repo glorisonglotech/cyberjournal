@@ -1,4 +1,19 @@
-## A checklist is not a strategy
+## Know — Foundations and terminology
+
+The OWASP Web Security Testing Guide (WSTG) is a catalogue of test cases grouped into categories such as information gathering, configuration, authentication, session management, input validation, error handling, cryptography, business logic and client-side testing. Each test has an identifier such as WSTG-ATHN-01. In practice, the guide is a coverage checklist that sits under your own test plan; it does not decide what matters most for a given application.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **WSTG** | OWASP Web Security Testing Guide, a structured library of web security test cases. |
+| **Test ID** | A stable code such as WSTG-INPV-05 that identifies one test case. |
+| **Coverage matrix** | A spreadsheet or table showing which tests were run on which areas. |
+| **Applicability** | Whether a test is relevant to the technology and design in scope. |
+| **Negative result** | A documented test that found nothing, useful to prove coverage. |
+| **Traceability** | The link from a report finding back to the test that found it and the evidence. |
+
+### A checklist is not a strategy
 
 The OWASP Web Security Testing Guide is a catalogue of test cases with stable
 identifiers. Its value is coverage: you can point at `WSTG-ATHZ-02` and say what
@@ -6,7 +21,7 @@ you tested, what you found, and what you did not.
 
 The OWASP Web Security Testing Guide (WSTG) is a comprehensive document that describes how to test web applications for security vulnerabilities. It provides a standardised approach to testing with stable identifiers for each test case.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you will be able to:
 
@@ -16,7 +31,7 @@ By the end of this tutorial you will be able to:
 - Map findings back to WSTG categories in a report.
 - Understand how to use the WSTG effectively in your testing.
 
-## Prerequisites
+### Prerequisites
 
 - **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
@@ -24,7 +39,23 @@ By the end of this tutorial you will be able to:
 - A spreadsheet.
 - A target and scope.
 
-## What is the OWASP WSTG?
+## Understand — How it works under the hood
+
+A checklist on its own produces shallow testing because beginners tick boxes without understanding context. The WSTG works best as a second layer: your methodology decides the order, and WSTG identifiers make coverage explicit. For each category, you decide which tests apply to the stack and business flow, record why a test is skipped and attach evidence to those performed. This makes gaps visible and helps reviewers trust the result.
+
+### How it works, step by step
+
+1. **Select applicable categories.** Choose tests based on the application type, features and scope.
+2. **Map to assets.** List endpoints, roles and workflows that each test applies to.
+3. **Test and record.** Run the test, note the result, evidence and timestamp.
+4. **Review gaps.** Find untested areas and prioritise them by risk.
+5. **Report with references.** Link each finding to affected area and relevant WSTG test.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### What is the OWASP WSTG?
 
 The OWASP Web Security Testing Guide is an open-source guide for testing web applications. It provides:
 - Standardised test cases with unique identifiers
@@ -44,7 +75,7 @@ The OWASP Web Security Testing Guide is an open-source guide for testing web app
 - Use Top 10 for explaining risk to stakeholders.
 - Use WSTG for planning and documenting your testing.
 
-## Structure
+### Structure
 
 The guide is organised by category:
 
@@ -66,7 +97,7 @@ The guide is organised by category:
 Each test has a code, an objective, and how-to-test guidance. Use the objective,
 not the steps: the steps assume a generic application.
 
-## Building a coverage matrix
+### Building a coverage matrix
 
 ```text
 WSTG ID       Test                                  Applicable  Status   Finding
@@ -86,7 +117,7 @@ BUSL-01       Test business logic data validation    partial     done     -
 Three columns carry the weight: **Applicable**, **Status**, **Finding**. A test
 that does not apply should say why in a notes column.
 
-## Prioritising within the matrix
+### Prioritising within the matrix
 
 Not every test deserves equal time. Weight by:
 
@@ -98,7 +129,7 @@ Not every test deserves equal time. Weight by:
 A realistic pass covers INFO, CONF, ATHN, ATHZ, SESS, INPV and BUSL thoroughly and
 samples CRYP, ERRH and CLNT based on exposure.
 
-## Recording negative results
+### Recording negative results
 
 A report that says "no authorisation issues found" is weaker than:
 
@@ -108,7 +139,7 @@ A report that says "no authorisation issues found" is weaker than:
 
 The second version is verifiable and shows method.
 
-## Using the guide during testing
+### Using the guide during testing
 
 - Open the relevant test page when you start a category.
 - Rewrite each objective as a hypothesis on your target.
@@ -118,7 +149,7 @@ The second version is verifiable and shows method.
 Do not follow the guide's example payloads literally. They are demonstrations,
 not a test plan for your application.
 
-## Mapping findings for the report
+### Mapping findings for the report
 
 ```text
 F-02 — Horizontal privilege escalation on invoices
@@ -130,7 +161,17 @@ CVSS: AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N (7.1 High)
 The mapping helps the client's remediation tracking and gives your report a
 structure reviewers recognise.
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Experienced testers tailor the WSTG to the engagement and automate only the stable parts. They know the guide evolves; they check version and category changes. They use the matrix to communicate with clients: which areas were covered, which were not applicable, which were blocked by time or access. They combine it with business-logic and threat-modelling work that no checklist fully captures, and they keep negative results because they answer the client's question, "Did you test X?"
+
+### Making the checklist useful
+
+- Adapt test selection to the actual application; skip tests with a recorded reason.
+- Attach concrete evidence or a clear negative result to each tested item.
+- Use the matrix to plan daily work and to show coverage in the final report.
+
+### Common mistakes
 
 - Treating the checklist as complete coverage when half the tests were skipped.
 - Applying tests that do not fit the technology (LDAP tests on a JWT-only API).
@@ -138,7 +179,7 @@ structure reviewers recognise.
 - Skipping authenticated testing because credentials were not provided.
 - Not recording negative results.
 
-## Toolbox
+### Toolbox
 
 | Purpose | Tool |
 | --- | --- |
@@ -147,7 +188,7 @@ structure reviewers recognise.
 | Request capture | Burp Suite |
 | Severity mapping | CVSS, OWASP Top 10 |
 
-## Practice lab
+### Practice lab
 
 1. Build a matrix of 15 WSTG tests relevant to a lab application.
 2. Mark applicability and justify exclusions.
@@ -155,7 +196,7 @@ structure reviewers recognise.
 4. Write one positive and one negative result in report language.
 5. Map the positive finding to WSTG, Top 10 and CVSS.
 
-## Further reading
+### Further reading
 
 - OWASP Web Security Testing Guide.
 - OWASP Top 10 (2021).

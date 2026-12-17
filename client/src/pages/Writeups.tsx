@@ -13,6 +13,7 @@ const PLATFORMS = [
   "TryHackMe",
   "Hack The Box",
   "PicoCTF",
+  "CyLab",
   "OverTheWire",
   "PortSwigger",
   "OWASP Juice Shop",

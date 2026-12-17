@@ -1,11 +1,26 @@
-## A method survives time pressure
+## Know — Foundations and terminology
+
+A web penetration test is a time-boxed, authorised assessment of a web application. A methodology is the repeatable order of work: understand scope and rules, map the application, test for flaws by category, prove impact safely, and report clearly. The order exists so you do not miss whole areas or get stuck chasing one bug while the engagement clock runs.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Engagement** | The contracted test, including scope, dates, contacts and emergency stop procedure. |
+| **Reconnaissance** | Passive and active information gathering before and during testing. |
+| **Threat model** | A structured view of assets, actors, trust boundaries and likely attack paths. |
+| **Coverage matrix** | A table mapping test categories to endpoints and results, including tests with no finding. |
+| **Time boxing** | Allocating fixed time to an area so one rabbit hole cannot consume the whole test. |
+| **Evidence** | Redacted requests, responses, logs and notes that prove a finding. |
+
+### A method survives time pressure
 
 Pentests fail in predictable ways: scope creep, untested areas, and findings that
 cannot be reproduced in the report. A written method prevents all three.
 
 A penetration test (or pentest) is a simulated attack on a computer system, network or application to find security weaknesses that an attacker could exploit. Having a structured methodology is crucial because it ensures you test systematically, don't miss important areas, and can reproduce your findings.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you will be able to:
 
@@ -15,7 +30,7 @@ By the end of this tutorial you will be able to:
 - Know when to stop testing and start writing.
 - Understand the professional standards for penetration testing.
 
-## Prerequisites
+### Prerequisites
 
 - **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
@@ -25,7 +40,23 @@ By the end of this tutorial you will be able to:
 - Burp Suite, nmap and a notes system.
 - A report template.
 
-## What is a penetration test?
+## Understand — How it works under the hood
+
+Professional testing balances breadth and depth. Breadth finds the easy, high-impact issues across the whole surface. Depth explores subtle business logic and chained flaws in the most valuable areas. A repeatable method reduces omissions: you always record scope, inventory assets, authenticate with each role, test access control, input handling, session logic, configuration and infrastructure. Testing happens in layers because findings interact: an information leak maps hidden endpoints, an IDOR exposes tokens, a token flaw enables admin access.
+
+### How it works, step by step
+
+1. **Scope and rules.** Confirm targets, accounts, forbidden techniques, windows and contacts.
+2. **Recon and mapping.** Build an endpoint and role inventory and understand the business workflows.
+3. **Broad testing.** Cover access control, authentication, injection, logic, files, APIs and configuration.
+4. **Deep testing.** Spend remaining time on high-value chains and edge cases.
+5. **Report and clean up.** Remove test artefacts, redact evidence, rate findings and explain fixes.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### What is a penetration test?
 
 A penetration test is an authorised simulated attack on a computer system, performed to evaluate the security of the system. The test involves identifying vulnerabilities and attempting to exploit them to determine the potential impact.
 
@@ -44,7 +75,7 @@ A penetration test is an authorised simulated attack on a computer system, perfo
 - **White box:** Full knowledge of the system (source code, documentation). Tests from an insider's perspective.
 - **Grey box:** Partial knowledge (some credentials, some documentation). Most common for web applications.
 
-## Phase 0 — Scoping
+### Phase 0 — Scoping
 
 Before any packet:
 
@@ -59,7 +90,7 @@ Before any packet:
 
 Write the answers down. "The client said it was fine" is not evidence.
 
-## Phase 1 — Reconnaissance
+### Phase 1 — Reconnaissance
 
 Deliverable: an asset inventory with technology and authentication notes.
 
@@ -69,7 +100,7 @@ Deliverable: an asset inventory with technology and authentication notes.
 
 Time: 10–15% of the engagement.
 
-## Phase 2 — Mapping
+### Phase 2 — Mapping
 
 Deliverable: a route map and a role matrix.
 
@@ -80,7 +111,7 @@ Deliverable: a route map and a role matrix.
 
 Time: 15%.
 
-## Phase 3 — Testing
+### Phase 3 — Testing
 
 Work through classes in a fixed order so coverage is provable:
 
@@ -97,7 +128,7 @@ and stop when the marginal return drops.
 
 Time: 45–55%.
 
-## Phase 4 — Exploitation and impact
+### Phase 4 — Exploitation and impact
 
 For each confirmed finding, answer:
 
@@ -111,19 +142,19 @@ your own accounts, and do not establish persistence.
 
 Time: 10%.
 
-## Phase 5 — Reporting
+### Phase 5 — Reporting
 
 Write while testing, not after. Each finding note should contain the request,
 response, impact and fix as soon as it is confirmed.
 
 Time: 15–20%, including review.
 
-## Phase 6 — Retest
+### Phase 6 — Retest
 
 After remediation, verify the specific finding and one adjacent variation. A patch
 that blocks one payload is not a fix.
 
-## Time boxing
+### Time boxing
 
 A practical allocation for a five-day application test:
 
@@ -137,7 +168,7 @@ A practical allocation for a five-day application test:
 
 Adjust for application size, not for how interesting a single bug is.
 
-## Coverage tracking
+### Coverage tracking
 
 Use a matrix:
 
@@ -149,7 +180,7 @@ Use a matrix:
 
 Negative results are part of the report. They tell the client what was covered.
 
-## Evidence discipline
+### Evidence discipline
 
 - Timestamp every note.
 - Save raw requests, not screenshots of them.
@@ -157,7 +188,17 @@ Negative results are part of the report. They tell the client what was covered.
 - Keep a chain-of-custody note for any data viewed.
 - Use one naming convention: `F-01-idor-invoices.md`.
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Senior testers adapt the plan to risk. A fintech API gets deep authorisation and race-condition work; a marketing site gets configuration and supply-chain review. They keep a running timeline of tests and time boxes, and they stop when marginal value drops. They write findings as they go rather than from memory at the end. They communicate critical issues immediately through the agreed channel. Their report separates what was tested, what was found, what could not be tested and what remains unknown.
+
+### Professional conduct
+
+- Follow the engagement rules and stop immediately if you risk real data or availability.
+- Keep a timestamped log of actions and evidence so findings are defensible.
+- Report critical findings early and remove all test accounts, shells and files at the end.
+
+### Common mistakes
 
 - Testing without written scope.
 - Spending day one on the first interesting endpoint.
@@ -165,7 +206,7 @@ Negative results are part of the report. They tell the client what was covered.
 - Reporting without reproduction steps.
 - Retesting only the exact payload from the report.
 
-## Toolbox
+### Toolbox
 
 | Phase | Tools |
 | --- | --- |
@@ -175,7 +216,7 @@ Negative results are part of the report. They tell the client what was covered.
 | Evidence | Markdown, curl, screen recorder |
 | Reporting | report template, CVSS calculator |
 
-## Practice lab
+### Practice lab
 
 1. Write a scope document for a lab application.
 2. Run phases 1–2 and produce an inventory and role matrix.
@@ -183,7 +224,7 @@ Negative results are part of the report. They tell the client what was covered.
 4. Write two findings in the report template.
 5. Perform a peer review of the coverage matrix.
 
-## Further reading
+### Further reading
 
 - OWASP WSTG — testing framework.
 - PTES — penetration testing execution standard.

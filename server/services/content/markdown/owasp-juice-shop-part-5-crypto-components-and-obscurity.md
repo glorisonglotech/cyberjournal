@@ -3,13 +3,28 @@
 
 ![Three trust chains: order-lines evaluated as JavaScript, a JWT header choosing the algorithm, and a dependency manifest leading to a vulnerable package](/diagrams/juice-shop-components-and-crypto.svg "Figure 10 — Deserialization, token verification and dependency provenance are the same question: what did the application trust without verifying?")
 
-## Insecure deserialization
+## Know — Foundations and terminology
+
+The final part covers insecure deserialization, vulnerable components, security through obscurity, unvalidated redirects, broken anti-automation, cryptographic issues and observability failures. These challenges are closer to real-world bugs: a dependency with a known flaw, a secret hidden in source code, a weak random value, a redirect that trusts user input or logs that leak too much.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Insecure deserialization** | Untrusted serialized data is reconstructed into objects, sometimes enabling code execution or type confusion. |
+| **Vulnerable component** | A dependency or library version with a known vulnerability, such as an outdated package or client-side library. |
+| **Security through obscurity** | Relying on hidden paths, keys or formats instead of real controls; weak because secrets leak. |
+| **Open redirect** | A redirect endpoint that sends users to an attacker-chosen URL, useful in phishing and OAuth token theft. |
+| **Broken anti-automation** | Weak rate limits or CAPTCHAs that allow high-volume abuse such as coupon or review flooding. |
+| **Cryptographic failure** | Weak or misused cryptography, such as hard-coded keys, weak randomness, bad padding or outdated hashing. |
+
+### Insecure deserialization
 
 Serialization turns an object into bytes; deserialization turns bytes back into an object. The danger is that some formats can describe more than data. YAML can describe types and function calls. JavaScript object notation passed to `eval`-like code can describe behaviour. If the parser is given user input and it is allowed to construct arbitrary objects, the data becomes code.
 
 The Juice Shop sink is the order-lines field: `orderLinesData` is parsed as JavaScript in vulnerable builds.
 
-### Blocked RCE DoS · ★★★★★
+#### Blocked RCE DoS · ★★★★★
 
 **Beginner concept.** A payload that would loop forever is blocked by a timeout. The challenge is to prove the code-execution primitive without taking the instance down.
 
@@ -29,7 +44,7 @@ The Juice Shop sink is the order-lines field: `orderLinesData` is parsed as Java
 
 **Root cause and fix.** User input is evaluated as code. Never deserialize executable formats from untrusted input; use a data-only schema, validate the type, and run any parser in a sandbox with CPU and memory limits.
 
-### Memory Bomb · ★★★★★
+#### Memory Bomb · ★★★★★
 
 **Beginner concept.** A tiny document can expand into an enormous object. YAML anchors and aliases, or deeply nested structures, turn a few kilobytes into gigabytes of memory.
 
@@ -44,7 +59,7 @@ The Juice Shop sink is the order-lines field: `orderLinesData` is parsed as Java
 
 **Root cause and fix.** The parser expands aliases without limits. Disable anchors where they are not needed, cap document size, nesting depth and alias expansion, and run parsing in a memory-limited worker.
 
-### Successful RCE DoS · ★★★★★★
+#### Successful RCE DoS · ★★★★★★
 
 **Beginner concept.** The same deserialization sink can execute a real command. The hardened build blocks the obvious dangerous functions, so the challenge is finding a call that is both allowed and demonstrably executes.
 
@@ -59,11 +74,27 @@ The Juice Shop sink is the order-lines field: `orderLinesData` is parsed as Java
 
 **Root cause and fix.** `eval`-style deserialization of user input. Remove the feature, or replace it with a strict parser and an allow-listed schema. A blocklist of function names is not a sandbox.
 
-## Vulnerable Components
+## Understand — How it works under the hood
+
+Serialization turns objects into bytes or text so they can be stored or sent. If the receiver accepts data from users and reconstructs arbitrary types, an attacker may trigger dangerous behaviour. Components fail when a known-vulnerable version remains reachable through the app. Obscurity fails because JavaScript, source maps, client binaries and public repositories reveal hidden endpoints and keys. Open redirects matter when combined with OAuth or login flows that trust redirect targets. Weak randomness or hard-coded keys make tokens or encrypted values predictable. Observability leaks happen when logs or debugging endpoints expose secrets or personal data.
+
+### How it works, step by step
+
+1. **Inventory code and components.** Inspect JavaScript bundles, package versions, API responses and source maps.
+2. **Test serialized inputs.** Identify formats such as JSON, XML, cookies or Base64 blobs and check whether the server accepts modified objects.
+3. **Review redirects and secrets.** Follow redirect parameters and search client code for hidden paths and keys.
+4. **Test crypto and randomness.** Collect tokens and reset values, check entropy, expiry and whether they are tied to the user.
+5. **Review observability.** Test for verbose logs, exposed monitoring endpoints and access to other users' activity.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Vulnerable Components
 
 A dependency is part of your attack surface. The challenges here ask you to identify a specific component and version, then report it. The evidence usually lives in `package.json.bak`, the client bundle, response headers or a public advisory.
 
-### Arbitrary File Write · ★★★★★★
+#### Arbitrary File Write · ★★★★★★
 
 **Beginner concept.** A file-handling endpoint uses a path built from user input. If `..` is not neutralised, the write escapes the intended directory and can overwrite an application file.
 
@@ -78,7 +109,7 @@ A dependency is part of your attack surface. The challenges here ask you to iden
 
 **Root cause and fix.** Path traversal in a write sink. Canonicalise the path, resolve it against a fixed base directory, reject `..` after decoding, use randomised names, and run the writer with least privilege.
 
-### Forged Signed JWT · ★★★★★★
+#### Forged Signed JWT · ★★★★★★
 
 **Beginner concept.** RSA-signed tokens use a private key to sign and a public key to verify. If the verifier accepts `HS256`, it may use the public key as an HMAC secret — and the public key is public. That is key confusion.
 
@@ -108,7 +139,7 @@ cat sig.hex | xxd -r -p | base64 | tr '+/' '-_' | tr -d '=\n' > sig.b64
 
 **Root cause and fix.** The verifier trusts the header's `alg` and uses the wrong key type. Pin the algorithm, verify with the correct key and key type, validate `iss` and `aud`, and never expose signing keys in a web directory.
 
-### Frontend Typosquatting · ★★★★★
+#### Frontend Typosquatting · ★★★★★
 
 **Beginner concept.** A typosquatted package has a name one character away from a popular one. It runs install scripts and ships code to the browser. The challenge asks you to name the imposter.
 
@@ -123,7 +154,7 @@ cat sig.hex | xxd -r -p | base64 | tr '+/' '-_' | tr -d '=\n' > sig.b64
 
 **Root cause and fix.** Dependencies are installed by name without provenance checks. Use a lockfile, verify signatures and maintainers, enable automated dependency review, and block install scripts where possible.
 
-### Legacy Typosquatting · ★★★★★
+#### Legacy Typosquatting · ★★★★★
 
 **Beginner concept.** The same attack against an older dependency. Legacy packages are less maintained and less scrutinised, which makes the imitation easier to miss.
 
@@ -138,7 +169,7 @@ cat sig.hex | xxd -r -p | base64 | tr '+/' '-_' | tr -d '=\n' > sig.b64
 
 **Root cause and fix.** No software bill of materials and no provenance checks. Generate an SBOM, pin and review transitive dependencies, and remove abandoned packages.
 
-### Local File Read · ★★★★★
+#### Local File Read · ★★★★★
 
 **Beginner concept.** A filename or path is built from user input, so `../` can walk out of the intended directory and read a file the process can access.
 
@@ -153,7 +184,7 @@ cat sig.hex | xxd -r -p | base64 | tr '+/' '-_' | tr -d '=\n' > sig.b64
 
 **Root cause and fix.** Path traversal in a read sink. Resolve against a fixed base, canonicalise, reject traversal, and never return file contents in an error.
 
-### Supply Chain Attack · ★★★★★
+#### Supply Chain Attack · ★★★★★
 
 **Beginner concept.** A dependency or its maintainer was compromised, so a legitimate name now ships malicious code. The challenge asks you to identify the compromised component.
 
@@ -168,7 +199,7 @@ cat sig.hex | xxd -r -p | base64 | tr '+/' '-_' | tr -d '=\n' > sig.b64
 
 **Root cause and fix.** No provenance, no review of updates, no lockfile integrity. Pin versions with hashes, review changelogs and maintainers, use a private registry proxy, and monitor advisories.
 
-### Unsigned JWT · ★★★★
+#### Unsigned JWT · ★★★★
 
 **Beginner concept.** The JWT header can declare `alg: none`, meaning no signature. A verifier that trusts the header accepts a token anyone can forge.
 
@@ -188,7 +219,7 @@ base64url(header).base64url(payload).
 
 **Root cause and fix.** The verifier accepts the algorithm from the token or skips verification for `none`. Allow-list the algorithm server-side, require a signature, and reject tokens without one.
 
-### Vulnerable Infrastructure · ★★★★★
+#### Vulnerable Infrastructure · ★★★★★
 
 **Beginner concept.** The vulnerability is in the platform or middleware, not the application code: an old reverse proxy, a JWT middleware with a known bypass, a container base image with a critical CVE.
 
@@ -203,7 +234,7 @@ base64url(header).base64url(payload).
 
 **Root cause and fix.** No inventory, no patch SLA, no hardening baseline. Maintain an SBOM, scan images and dependencies, pin and patch, and remove version banners.
 
-### Vulnerable Library · ★★★★★
+#### Vulnerable Library · ★★★★★
 
 **Beginner concept.** A library with a known CVE is used exactly as the vulnerable version. The proof is a version match plus an advisory.
 
@@ -218,11 +249,11 @@ base64url(header).base64url(payload).
 
 **Root cause and fix.** A known-vulnerable dependency is shipped without scanning. Update to a fixed version, add dependency scanning to CI, and keep a patch SLA by severity.
 
-## Security through Obscurity
+### Security through Obscurity
 
 Obscurity is not a control, but it is a useful signal. A hidden route, an unlinked page or a steganographic file is unreviewed surface. The challenges in this category reward reading the client and looking at the assets.
 
-### Blockchain Hype · ★★★
+#### Blockchain Hype · ★★★
 
 **Beginner concept.** A token-sale page exists before its public announcement. The route is in the bundle even though the navigation does not link it.
 
@@ -237,7 +268,7 @@ Obscurity is not a control, but it is a useful signal. A hidden route, an unlink
 
 **Root cause and fix.** Unreleased features are shipped in production bundles. Build environments separately, remove unreleased routes, and treat the client bundle as public.
 
-### Privacy Policy Inspection · ★★★★
+#### Privacy Policy Inspection · ★★★★
 
 **Beginner concept.** The challenge asks you to prove you read the privacy policy, not to skim it. The proof is a detail that only a reader would find.
 
@@ -252,7 +283,7 @@ Obscurity is not a control, but it is a useful signal. A hidden route, an unlink
 
 **Root cause and fix.** This is a teaching challenge, not a vulnerability. The real lesson: privacy text is an attack surface for social engineering and a source of hidden endpoints; review links and claims like code.
 
-### Steganography · ★★★★
+#### Steganography · ★★★★
 
 **Beginner concept.** Data can be hidden inside an image's pixels. The photo wall contains one PNG among JPEGs; the hidden file is another image.
 
@@ -267,11 +298,11 @@ Obscurity is not a control, but it is a useful signal. A hidden route, an unlink
 
 **Root cause and fix.** Uploaded files are served without re-encoding. Strip metadata, re-encode images to a canonical format, and scan uploads. Steganography is also a data-loss channel: employees can hide exports in images.
 
-## Unvalidated Redirects
+### Unvalidated Redirects
 
 An open redirect turns your trusted domain into a launchpad for phishing and OAuth token theft. The defence is an allow-list of relative paths or exact hosts — not a substring check.
 
-### Allowlist Bypass · ★★★★
+#### Allowlist Bypass · ★★★★
 
 **Beginner concept.** The redirect endpoint validates the `to` parameter against a list of allowed hosts. A path traversal or a URL parser discrepancy can make the check see one host while the browser navigates to another.
 
@@ -292,7 +323,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** String matching instead of exact URL parsing. Parse the URL, allow-list exact schemes and hosts, reject credentials and fragments, and prefer relative paths or an id mapped server-side.
 
-### Outdated Allowlist · ★★
+#### Outdated Allowlist · ★★
 
 **Beginner concept.** A deprecated redirect target is still on the allow-list after the campaign ended. The stale entry is the vulnerability.
 
@@ -307,11 +338,11 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** Allow-lists are never pruned. Review redirect targets on a schedule, remove expired campaigns, and treat a domain takeover as a live risk.
 
-## Broken Anti-Automation
+### Broken Anti-Automation
 
 Anti-automation controls — CAPTCHAs, rate limits, per-user uniqueness — are meant to make bulk actions expensive. They fail when the challenge is client-side, when the limit is per-request rather than per-identity, or when the answer is computable.
 
-### CAPTCHA Bypass · ★★★
+#### CAPTCHA Bypass · ★★★
 
 **Beginner concept.** The CAPTCHA is a maths question rendered into the page. The answer is computed in JavaScript, so a script can read the question, compute the answer and submit feedback in a loop.
 
@@ -333,7 +364,7 @@ document.querySelector('[name="feedbackCaptcha"]').value = answer;
 
 **Root cause and fix.** The CAPTCHA is generated and validated client-side, with no per-account limit. Validate server-side, bind the challenge to a session and a single use, rate-limit by identity and IP, and monitor feedback volume.
 
-### Extra Language · ★★★★★
+#### Extra Language · ★★★★★
 
 **Beginner concept.** A translation file that never made it into production is still deployed. The language code is obscure, but the assets directory is enumerable.
 
@@ -348,7 +379,7 @@ document.querySelector('[name="feedbackCaptcha"]').value = answer;
 
 **Root cause and fix.** Build artefacts include unused translations. Ship only the locales in use, review assets for internal strings, and treat translation files as code.
 
-### Multiple Likes · ★★★★★★
+#### Multiple Likes · ★★★★★★
 
 **Beginner concept.** A like is a write with no uniqueness constraint. If the endpoint does not check whether the user already liked the review, replaying the request increments the count.
 
@@ -363,7 +394,7 @@ document.querySelector('[name="feedbackCaptcha"]').value = answer;
 
 **Root cause and fix.** No unique constraint on `(reviewId, userId)` and no idempotency. Add a database constraint, make the operation idempotent, and rate-limit writes.
 
-### Reset Morty's Password · ★★★★★★
+#### Reset Morty's Password · ★★★★★★
 
 **Beginner concept.** The security answer is obfuscated leetspeak of a known word. A constrained brute-force script can enumerate the mutations; rate limiting is the only thing that would make it expensive.
 
@@ -378,11 +409,11 @@ document.querySelector('[name="feedbackCaptcha"]').value = answer;
 
 **Root cause and fix.** No rate limit on security-answer attempts and a low-entropy answer space. Rate-limit per account and IP, add exponential backoff, and replace knowledge-based recovery.
 
-## Cryptographic Issues
+### Cryptographic Issues
 
 Cryptography fails in two directions: the wrong primitive (MD5, unsalted hashes, custom encodings) and the wrong use (a signature that is not verified, a token that never expires). This category is about recognising both.
 
-### Forged Coupon · ★★★★★★
+#### Forged Coupon · ★★★★★★
 
 **Beginner concept.** Coupon codes are generated with Z85 encoding, not a signature. If you know the format and the discount is encoded in the last characters, you can mint your own 80%+ coupon.
 
@@ -397,7 +428,7 @@ Cryptography fails in two directions: the wrong primitive (MD5, unsalted hashes,
 
 **Root cause and fix.** A custom encoding is used where a signature or server-side lookup is required. Issue coupons from a signed, single-use store; validate them server-side; never encode entitlement in a client-readable string.
 
-### Imaginary Challenge · ★★★★
+#### Imaginary Challenge · ★★★★
 
 **Beginner concept.** A challenge definition exists in the code but is not reachable through the normal score board. Code analysis is the intended route.
 
@@ -412,7 +443,7 @@ Cryptography fails in two directions: the wrong primitive (MD5, unsalted hashes,
 
 **Root cause and fix.** Dead challenge definitions are harmless in a lab, but unreachable code and stale feature flags are real maintenance risks. Remove dead definitions and keep the challenge registry generated from one source.
 
-### Nested Easter Egg · ★★★★★
+#### Nested Easter Egg · ★★★★★
 
 **Beginner concept.** A hidden message is encoded in layers — Base64 inside Base64, or a string split across files. Decoding is mechanical once you find the first layer.
 
@@ -427,7 +458,7 @@ Cryptography fails in two directions: the wrong primitive (MD5, unsalted hashes,
 
 **Root cause and fix.** Obscurity is not security. Secrets in the client are public; remove them and use server-side configuration.
 
-### Premium Paywall · ★★★★★★
+#### Premium Paywall · ★★★★★★
 
 **Beginner concept.** Premium content is gated by a client-side flag or a token claim. If the server trusts a `deluxeToken` from the client, the paywall is decorative.
 
@@ -442,7 +473,7 @@ Cryptography fails in two directions: the wrong primitive (MD5, unsalted hashes,
 
 **Root cause and fix.** Entitlement is checked in the client or trusted from a request field. Verify entitlement server-side against a purchase record, sign the entitlement, and expire it.
 
-### Weird Crypto · ★★★
+#### Weird Crypto · ★★★
 
 **Beginner concept.** The application uses a primitive it should not: unsalted MD5 for passwords, a custom encoding for coupons, or a hashing library misused for signatures.
 
@@ -457,11 +488,11 @@ Cryptography fails in two directions: the wrong primitive (MD5, unsalted hashes,
 
 **Root cause and fix.** Passwords need a memory-hard, salted KDF (Argon2id, scrypt or bcrypt). Integrity needs a signature, not an encoding. Inventory crypto, forbid custom schemes, and rotate secrets after the fix.
 
-## Observability Failures
+### Observability Failures
 
 Logs and metrics are part of the attack surface. An access log records URLs, and URLs contain tokens and passwords. A metrics endpoint reveals internal service names. A SIEM signature file describes exactly what the defenders detect.
 
-### Access Log · ★★★★
+#### Access Log · ★★★★
 
 **Beginner concept.** Web servers write access logs. If the log directory is served by the application, anyone can read the requests — including the ones that contain credentials.
 
@@ -476,7 +507,7 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** Logs are stored under the web root or served by a static handler. Keep logs outside the document root, restrict access to operators, redact query strings, and ship them to a central store.
 
-### Exposed Metrics · ★
+#### Exposed Metrics · ★
 
 **Beginner concept.** Prometheus metrics are meant to be scraped by monitoring, not read by the public. An open `/metrics` endpoint reveals request counts, versions and internal labels.
 
@@ -491,7 +522,7 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** The metrics endpoint is exposed without network restrictions. Bind it to an internal interface, require authentication or mTLS, and never expose it through the public ingress.
 
-### Leaked Access Logs · ★★★★★
+#### Leaked Access Logs · ★★★★★
 
 **Beginner concept.** A leaked access log contains a password because a password was sent in a URL. The log is public, so the credential is public. The challenge asks you to find the account it belongs to.
 
@@ -506,7 +537,7 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** Passwords in URLs are logged by every proxy and server. Use POST bodies over TLS, redact secrets in logs, and rotate any credential that appears in a log.
 
-### Misplaced Signature File · ★★★★
+#### Misplaced Signature File · ★★★★
 
 **Beginner concept.** A SIEM or IDS signature file describes the detections in place. If it is downloadable, an attacker can read exactly which behaviours are monitored and which are not.
 
@@ -521,9 +552,9 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** Detection content is stored in the web root. Keep it in the SIEM, restrict access, and assume an attacker who can read your rules will evade them.
 
-## Miscellaneous
+### Miscellaneous
 
-### Mass Dispel · ★★
+#### Mass Dispel · ★★
 
 **Beginner concept.** The application shows a notification for each solved challenge. "Mass Dispel" is about dismissing many notifications at once, a small UI abuse with no security impact.
 
@@ -538,7 +569,7 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** Not a vulnerability. The lesson is that bulk UI actions should be intentional and reversible, and that notification state is often client-side.
 
-### Privacy Policy · ★★
+#### Privacy Policy · ★★
 
 **Beginner concept.** The privacy policy is a page, not a challenge. Reading it is the task.
 
@@ -553,7 +584,7 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** No vulnerability. Privacy text should match actual data flows; test the claim against the network traffic.
 
-### Score Board · ★
+#### Score Board · ★
 
 **Beginner concept.** The score board is the challenge tracker. Opening it is the first challenge.
 
@@ -567,7 +598,7 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** No vulnerability. In a real application, an internal tracking page should not be exposed to customers.
 
-### Security Advisory · ★★★★
+#### Security Advisory · ★★★★
 
 **Beginner concept.** A security advisory describes a vulnerable component and its fixed version. The challenge asks you to report the advisory to the shop.
 
@@ -582,7 +613,7 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** No vulnerability-management process. Subscribe to advisories, scan dependencies, and track remediation to a fixed version.
 
-### Security Policy · ★★
+#### Security Policy · ★★
 
 **Beginner concept.** A `security.txt` file tells researchers how to report a vulnerability. Finding it is the challenge.
 
@@ -597,7 +628,7 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** No vulnerability. A missing or stale `security.txt` is a process finding: publish one, keep it current, and route reports to a monitored channel.
 
-### Wallet Depletion · ★★★★
+#### Wallet Depletion · ★★★★
 
 **Beginner concept.** A smart contract that sends funds before updating its balance is vulnerable to reentrancy. The recipient's fallback function calls back into the contract and drains it.
 
@@ -612,9 +643,9 @@ Logs and metrics are part of the attack surface. An access log records URLs, and
 
 **Root cause and fix.** State is updated after an external call. Follow checks-effects-interactions, use a reentrancy guard, and prefer pull-payments. Test with invariant and fuzzing tools.
 
-## Parts III–V and the appendix
+### Parts III–V and the appendix
 
-### Part III — Getting involved
+#### Part III — Getting involved
 
 The companion guide's third part is about contributing to Juice Shop itself. The codebase is approachable:
 
@@ -630,7 +661,7 @@ Contributions range from documentation and translations to new challenges and fi
 
 For a security learner, the most valuable contribution is often a *fix* to an existing challenge's mitigation link or an explanatory note — it forces you to understand the root cause well enough to teach it.
 
-### Part IV — Multi-user, CTF and teams
+#### Part IV — Multi-user, CTF and teams
 
 The CTF extension turns the shop into a competition target. The concepts worth knowing:
 
@@ -642,7 +673,7 @@ The CTF extension turns the shop into a competition target. The concepts worth k
 
 The guide's operational advice is unglamorous and correct: pin the image version, use a persistent database, put the app behind TLS, publish the rules, and have a reset procedure.
 
-### Part V — Troubleshooting
+#### Part V — Troubleshooting
 
 Most Juice Shop problems are environmental:
 
@@ -658,7 +689,7 @@ Most Juice Shop problems are environmental:
 
 Read the container logs first: `docker compose logs -f juice-shop`. The first error is the useful one.
 
-### The appendix — hints and solutions, used responsibly
+#### The appendix — hints and solutions, used responsibly
 
 The guide ends with a hint per challenge and a full solution appendix. Both are useful; neither should be the first thing you open.
 
@@ -677,7 +708,24 @@ On cheat detection: the project and the companion guide discuss anti-cheat mecha
 > [!TIP]
 > The series ends here. Return to [Part 1](/writeups/owasp-juice-shop/owasp-juice-shop-part-1-lab-and-architecture) for the lab checklist, or open the score board and pick a category you have not touched. The most useful next step is to take one finding from this series and write the failing test that would have caught it.
 
-## References
+## Master — Advanced edge cases, chaining and defense
+
+Mastery is about connecting small weaknesses. A leaked key may sign coupons; predictable reset tokens may allow takeover; an open redirect may complete an OAuth flow. For deserialization, identify the exact library and format before attempting payloads, and never run untrusted payloads outside a lab. For components, map version to advisory and confirm reachability. For crypto, understand the difference between encoding, hashing and encryption: base64 hides nothing, MD5 is not a password hash, and hard-coded keys are public in client code. Fixes include safe serializers, dependency updates, server-side redirect allow-lists, CSPRNG tokens and log redaction.
+
+### Defense and remediation
+
+- Avoid native deserialization of untrusted data; use JSON with schema validation and safe parsers.
+- Track components with a software bill of materials, patch known flaws and remove unused libraries.
+- Use server-side allow-lists for redirects, CSPRNG tokens, protected secrets and redacted logs.
+
+### Common beginner mistakes
+
+- Trying random deserialization payloads without identifying the library or format.
+- Believing client-side code or minification hides a key.
+- Reporting an open redirect alone without showing a realistic attack path.
+- Testing brute-force protections on production instead of the local lab.
+
+### References
 
 - Pwning OWASP Juice Shop — [companion guide](https://pwning.owasp-juice.shop/companion-guide/latest/index.html)
 - Juice Shop challenge registry — [`challenges.yml`](https://github.com/juice-shop/juice-shop/blob/master/data/static/challenges.yml)

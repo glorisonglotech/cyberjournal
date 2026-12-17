@@ -1,7 +1,22 @@
 > [!NOTE]
 > Part 3 of five. Part 2 covered injection and authentication. This part covers the data that leaks when nothing is injected — forgotten files, verbose responses and metadata — then XXE and the twelve input-validation challenges.
 
-## Sensitive data exposure
+## Know — Foundations and terminology
+
+This part covers sensitive data exposure, XML external entities (XXE), file uploads and input validation challenges. The common theme is forgotten files and unvalidated input. Forgotten backups, logs, metrics and source maps can leak credentials and internal paths. XXE abuses XML parsers that resolve external entities. Upload and input validation challenges show how file type checks, size limits and server-side validation can be bypassed.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Sensitive data exposure** | Accidental disclosure of private data through backups, logs, APIs, metadata or error messages. |
+| **XXE** | XML External Entity injection: an XML parser resolves attacker-defined external entities, reading local files or making requests. |
+| **Mass assignment** | The server accepts extra JSON fields and saves them, such as changing a role or price. |
+| **File type validation** | Checks on extension, MIME type or magic bytes; each can be bypassed if it is the only control. |
+| **Path traversal** | Using ../ sequences to escape an intended directory. |
+| **OSINT in a lab** | Finding data exposed by the app outside the app itself, such as public files or metadata. |
+
+### Sensitive data exposure
 
 Exposure is not always a breach. Most of the data in this category is served by a feature that was never asked to be careful: a static file directory, an API response that returns the whole row, a client bundle that carries a test credential, a photo that carries GPS coordinates.
 
@@ -9,7 +24,7 @@ The audit question is simple: **does this caller need this field, for this actio
 
 ![Four exposure surfaces: forgotten files, client bundle, API responses and file metadata](/diagrams/juice-shop-exposure-surfaces.svg "Figure 7 — Data leaks from four places in Juice Shop. Only one of them is a database breach; the rest are design and packaging mistakes.")
 
-### Confidential Document · ★
+#### Confidential Document · ★
 
 **Beginner concept.** A file that was meant to be internal is sitting in the public web root. Directory listing or a known filename is enough.
 
@@ -23,7 +38,7 @@ The audit question is simple: **does this caller need this field, for this actio
 
 **Root cause and fix.** Internal documents are stored under the application's static root. Keep them out of the deployable artefact, deny directory listing, and require authorisation for anything that is not a public asset.
 
-### Email Leak · ★★★★★
+#### Email Leak · ★★★★★
 
 **Beginner concept.** Cross-origin data theft happens when an API returns user data to any origin and allows credentials. The browser's same-origin policy is the defence; permissive CORS removes it.
 
@@ -45,7 +60,7 @@ Look for `Access-Control-Allow-Origin` reflecting the supplied origin together w
 
 **Root cause and fix.** CORS is configured to reflect arbitrary origins with credentials, or the endpoint returns more than the caller needs. Use an explicit allow-list, never reflect the `Origin` header, and avoid credentialed cross-origin access entirely.
 
-### Exposed Credentials · ★★
+#### Exposed Credentials · ★★
 
 **Beginner concept.** A developer left a working test account's credentials in client-side code. Minification is not secrecy.
 
@@ -60,7 +75,7 @@ Look for `Access-Control-Allow-Origin` reflecting the supplied origin together w
 
 **Root cause and fix.** Secrets shipped to the browser are public. Remove test accounts from production data, never embed credentials in client code, rotate any secret that has been shipped, and add a build-time secret scan.
 
-### Forgotten Developer Backup · ★★★★
+#### Forgotten Developer Backup · ★★★★
 
 **Beginner concept.** `package.json.bak` is a copy of the dependency manifest. It reveals exact library versions, which is the first step in exploiting a known vulnerable component.
 
@@ -86,7 +101,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** A blocklist on the URL's extension is not an access control, and backups do not belong in the web root. Remove the files, serve uploads from object storage, and allow-list file types by content, not by name.
 
-### Forgotten Sales Backup · ★★★★
+#### Forgotten Sales Backup · ★★★★
 
 **Beginner concept.** The same bypass, a different file. The sales backup contains old coupon codes and reveals the format used to generate new ones.
 
@@ -105,7 +120,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** As above. Blocking a file extension is not authorisation, and historical coupons should not be downloadable at all.
 
-### GDPR Data Theft · ★★★★
+#### GDPR Data Theft · ★★★★
 
 **Beginner concept.** The data-export feature matches users by an obfuscated email. If the obfuscation is not unique, two different addresses can map to the same export.
 
@@ -120,7 +135,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** Records are selected by a lossy derived value instead of a primary key. Match on the authenticated user's id, and treat email as an attribute, not an identifier.
 
-### Leaked API Key · ★★★★★
+#### Leaked API Key · ★★★★★
 
 **Beginner concept.** A third-party API key embedded in the frontend is usable by anyone who reads the bundle. The challenge asks you to report it through the complaint form, naming the exact key.
 
@@ -135,7 +150,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** Server-side secrets are shipped to the client. Proxy third-party calls through the backend, restrict keys by referrer and scope, rotate exposed keys, and scan build output for secret patterns.
 
-### Leaked Unsafe Product · ★★★★
+#### Leaked Unsafe Product · ★★★★
 
 **Beginner concept.** A product removed for safety is still in the database. Reading logically deleted rows reveals the warning text and the dangerous ingredients.
 
@@ -156,7 +171,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** Deleted rows are returned by a public search endpoint, and the removal process leaves the record intact without a separate moderation state. Filter on availability in public queries, and store safety removals in a non-public table.
 
-### Login Amy · ★★★★
+#### Login Amy · ★★★★
 
 **Beginner concept.** Password padding adds a long, predictable suffix to a short password. It looks strong to a length check and is trivial to reproduce once you know the pattern.
 
@@ -170,7 +185,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** A predictable suffix defeats length-based strength checks. Use a password manager-friendly length policy, block known patterns, and check against breach corpora rather than composition rules.
 
-### Login Cloud Admin · ★★★★
+#### Login Cloud Admin · ★★★★
 
 **Beginner concept.** A forged JWT can impersonate a user whose email you know if the server accepts an unsigned token or a key-confusion signature. The "cloud admin" is another seeded identity.
 
@@ -186,7 +201,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** The verifier trusts the algorithm in the token header, or does not verify at all. Pin the algorithm, verify the signature with the correct key, validate issuer and audience, and never derive identity from an unverified claim.
 
-### Login MC SafeSearch · ★★★
+#### Login MC SafeSearch · ★★★
 
 **Beginner concept.** A password can leak through a person's public creative output. OSINT is a legitimate part of authentication testing when the target is fictional and the lab is yours.
 
@@ -200,7 +215,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** A public anecdote is treated as a credential. Enforce breached-password checks and MFA, and never rely on obscurity for account recovery.
 
-### Meta Geo Stalking · ★★★★
+#### Meta Geo Stalking · ★★★★
 
 **Beginner concept.** Photos carry EXIF metadata, including GPS coordinates. Uploading a photo can disclose where it was taken, which can answer a security question.
 
@@ -220,7 +235,7 @@ exiftool image.jpg | grep -i -E 'gps|location'
 
 **Root cause and fix.** Uploaded images are served with metadata intact, and a location is accepted as an identity proof. Strip EXIF on upload, and stop using location facts as recovery secrets.
 
-### NFT Takeover · ★★★★
+#### NFT Takeover · ★★★★
 
 **Beginner concept.** Web3 assets are owned by whoever can sign for the wallet. A marketplace that authorises transfers from a client-supplied address, rather than the authenticated wallet, lets an attacker take an NFT.
 
@@ -235,7 +250,7 @@ exiftool image.jpg | grep -i -E 'gps|location'
 
 **Root cause and fix.** Ownership is checked against a request field instead of the authenticated signer. Verify signatures server-side, bind the wallet to the user at login, and check the on-chain owner before every transfer.
 
-### Password Hash Leak · ★★★★
+#### Password Hash Leak · ★★★★
 
 **Beginner concept.** An API that returns a user object may include the password hash if the model serialises every column. The UI never shows it; the JSON does.
 
@@ -257,7 +272,7 @@ Authorization: Bearer <your token>
 
 **Root cause and fix.** The model serialises sensitive columns. Use a response allow-list or `select: false` on the password field, and never return hashes to any client.
 
-### Reset Uvogin's Password · ★★★★★
+#### Reset Uvogin's Password · ★★★★★
 
 **Beginner concept.** A deleted social-media post can survive in a web archive. The reset question asks for a favourite film, and the answer was once public.
 
@@ -272,7 +287,7 @@ Authorization: Bearer <your token>
 
 **Root cause and fix.** Knowledge-based recovery depends on data that cannot be revoked. Use expiring tokens and a verified channel; treat archived personal data as public when threat-modelling recovery.
 
-### Retrieve Blueprint · ★★★★
+#### Retrieve Blueprint · ★★★★
 
 **Beginner concept.** A product's manufacturing blueprint is a business asset. It was uploaded to the same forgotten file directory as the backups.
 
@@ -287,7 +302,7 @@ Authorization: Bearer <your token>
 
 **Root cause and fix.** Business assets are stored in a public directory. Move them to authenticated object storage and remove them from the deployable artefact.
 
-### Visual Geo Stalking · ★★★★
+#### Visual Geo Stalking · ★★★★
 
 **Beginner concept.** You do not need EXIF if the photo contains a landmark. A company logo in a window can identify a workplace, which can answer a security question.
 
@@ -301,11 +316,27 @@ Authorization: Bearer <your token>
 
 **Root cause and fix.** Visual metadata is still metadata. Strip or review uploads, avoid using workplace facts as recovery secrets, and use a verified recovery channel.
 
-## XML External Entities (XXE)
+## Understand — How it works under the hood
+
+Exposure often comes from treating obscurity as access control: a file in a public folder is reachable by URL even if nothing links to it. XML parsers may allow DOCTYPE and external entities by default; then an entity can point to file:///etc/passwd or an internal URL. Upload features may trust the browser's Content-Type or only check the extension; the file then lands somewhere it can be served or processed. Input validation failures let users submit negative quantities, huge values, HTML in unexpected fields or forged reviews that the UI would never send.
+
+### How it works, step by step
+
+1. **Look for forgotten data.** Check public folders, backups, logs, FTP-like paths, source maps and API responses.
+2. **Test XML parsers.** Send XML to endpoints that accept it or convert formats; define an external entity to a collaborator or local file in the lab.
+3. **Test uploads.** Change extension, MIME and content separately; check where files are stored and served.
+4. **Tamper with fields.** Send negative numbers, extra object fields, unknown coupons and invalid review data.
+5. **Assess exposure.** Record the leaked data type and the root cause without spreading real personal data.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### XML External Entities (XXE)
 
 XXE abuses an XML parser that resolves external entities. If the parser allows a `SYSTEM` identifier, the document can read local files or make the server fetch a URL. Juice Shop exposes the parser through the deprecated B2B XML import reachable from the complaint flow.
 
-### XXE Data Access · ★★★★
+#### XXE Data Access · ★★★★
 
 **Beginner concept.** An XML document can define an entity whose value is a file path. When the parser expands `&xxe;`, it inserts the file's contents into the parsed document.
 
@@ -340,7 +371,7 @@ XXE abuses an XML parser that resolves external entities. If the parser allows a
 
 **Root cause and fix.** The XML parser resolves external entities and has network/file access. Disable DTDs and external entities, use a hardened parser configuration, run the parser with least privilege, and retire the deprecated endpoint.
 
-### XXE DoS · ★★★★★
+#### XXE DoS · ★★★★★
 
 **Beginner concept.** An entity can point at an endless file or expand exponentially. The parser consumes CPU and memory until the request times out.
 
@@ -364,11 +395,11 @@ XXE abuses an XML parser that resolves external entities. If the parser allows a
 
 **Root cause and fix.** Entity expansion is unbounded. Disable external entities and DTDs, cap entity expansion, set parser timeouts and memory limits, and reject XML where JSON would do.
 
-## Improper Input Validation
+### Improper Input Validation
 
 Validation is not a single check at the edge. It is a set of decisions about type, range, format, ownership and state — made at the point where the value is used. Juice Shop's challenges here each remove one of those decisions.
 
-### Admin Registration · ★★
+#### Admin Registration · ★★
 
 **Beginner concept.** The registration endpoint accepts a `role` field from the client and writes it to the database. Mass assignment turns a customer signup into an administrator signup.
 
@@ -388,7 +419,7 @@ to `POST /api/Users` with `Content-Type: application/json`.
 
 **Root cause and fix.** The handler passes the request body into the model. Allow-list writable fields, force `role: "customer"` on public registration, and validate server-side. Never bind a request body directly to a model with privileged fields.
 
-### Deluxe Fraud · ★★★
+#### Deluxe Fraud · ★★★
 
 **Beginner concept.** The deluxe-membership endpoint trusts a `paymentMode` value from the client. If "deluxe" is accepted as a payment mode, the upgrade is granted without a payment.
 
@@ -412,7 +443,7 @@ Content-Type: application/json
 
 **Root cause and fix.** The server trusts the client's claim that payment happened. Verify payment with the provider, use a server-side allow-list of payment methods, and make entitlement changes idempotent and auditable.
 
-### Empty User Registration · ★★★
+#### Empty User Registration · ★★★
 
 **Beginner concept.** Validation happens in the Angular form, not in the API. Sending an empty email and password directly to the endpoint creates an account the UI would never allow.
 
@@ -432,7 +463,7 @@ to `POST /api/Users`.
 
 **Root cause and fix.** Client-side validation is the only validation. Repeat every rule server-side: required, type, length, format and uniqueness. Return a specific validation error without leaking internals.
 
-### Expired Coupon · ★★★★
+#### Expired Coupon · ★★★★
 
 **Beginner concept.** A coupon has an expiry date. If checkout validates the code's signature but not the date, an old campaign code still works.
 
@@ -447,7 +478,7 @@ to `POST /api/Users`.
 
 **Root cause and fix.** Expiry is treated as display metadata. Validate the full coupon record server-side — signature, owner, single use, start and end dates — at the moment of redemption.
 
-### Mint the Honey Pot · ★★★★
+#### Mint the Honey Pot · ★★★★
 
 **Beginner concept.** A Web3 sandbox lets users deploy or interact with contracts. If the contract's mint function has no access control, anyone can mint the token the challenge calls the honey pot.
 
@@ -462,7 +493,7 @@ to `POST /api/Users`.
 
 **Root cause and fix.** A privileged function lacks an owner check, or the sandbox is deployed with production keys. Add `onlyOwner`, test the contract, and keep sandboxes out of production builds.
 
-### Missing Encoding · ★
+#### Missing Encoding · ★
 
 **Beginner concept.** Filenames contain characters that are special in URLs. If an image path is built by concatenation, a `#` becomes a fragment and the request is truncated.
 
@@ -476,7 +507,7 @@ to `POST /api/Users`.
 
 **Root cause and fix.** URLs are assembled without encoding. Use `encodeURIComponent` on path segments, or better, store an opaque id and resolve the file server-side.
 
-### Payback Time · ★★★★
+#### Payback Time · ★★★★
 
 **Beginner concept.** Quantity is a number, and numbers can be negative. If the basket accepts a negative quantity, the total can go below zero and the shop owes the customer.
 
@@ -501,7 +532,7 @@ Content-Type: application/json
 
 **Root cause and fix.** Quantity is parsed as an integer without a range check. Enforce `1 ≤ quantity ≤ max`, validate on the server, and recompute totals from stored prices rather than trusting client values.
 
-### Poison Null Byte · ★★★★
+#### Poison Null Byte · ★★★★
 
 **Beginner concept.** A null byte can terminate a string in some layers but not others. The file-type filter sees an allowed extension; the filesystem sees the real file.
 
@@ -521,7 +552,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** Validation and use operate on different representations. Canonicalise the path once, reject null bytes and control characters, and allow-list by content type. Never protect a file with an extension check.
 
-### Repetitive Registration · ★★
+#### Repetitive Registration · ★★
 
 **Beginner concept.** The registration form checks that password and repeat-password match in the browser. If the API does not repeat the check, the rule can be bypassed by changing one field after the check passes.
 
@@ -536,7 +567,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** The mismatch rule exists only in the UI. Validate password confirmation server-side, and treat the API as the only registration path.
 
-### Upload Size · ★★★
+#### Upload Size · ★★★
 
 **Beginner concept.** An upload limit that exists only in the client can be bypassed by sending a larger file directly. Large files consume storage and processing.
 
@@ -556,7 +587,7 @@ head -c 120000 /dev/urandom > big.bin
 
 **Root cause and fix.** Size is enforced only in the browser. Enforce a server-side byte limit while streaming, reject early, store uploads outside the web root, and scan or re-encode images.
 
-### Upload Type · ★★★
+#### Upload Type · ★★★
 
 **Beginner concept.** The upload endpoint restricts file types, but the restriction may trust the filename or the client-supplied MIME type. Renaming a disallowed file can pass the check.
 
@@ -571,7 +602,7 @@ head -c 120000 /dev/urandom > big.bin
 
 **Root cause and fix.** Type checks rely on client-controlled metadata. Verify magic bytes and decode the image server-side, re-encode to a safe format, randomise the stored name, and serve with `Content-Disposition: attachment` where appropriate.
 
-### Zero Stars · ★★
+#### Zero Stars · ★★
 
 **Beginner concept.** A rating is usually 1–5. If the API accepts 0, the UI's star widget cannot express it, but the database can.
 
@@ -593,3 +624,20 @@ to `POST /api/Feedbacks`.
 
 > [!TIP]
 > End of Part 3. Continue with [Part 4](/writeups/owasp-juice-shop/owasp-juice-shop-part-4-access-control-config-and-xss) for broken access control, misconfiguration and XSS.
+
+## Master — Advanced edge cases, chaining and defense
+
+Skilled testers connect exposure to a chain. A leaked log may contain a token; a backup may contain source code; source code reveals hidden endpoints. With XXE, they know different parsers support different entity types and that blind XXE often needs an external DTD or out-of-band listener. For uploads they inspect the full path: temporary storage, virus scan, resize, CDN and serving headers. Defensively, remove forgotten files, disable external entity resolution, validate actual content, allow-list file types, store uploads outside the web root and reject unknown fields.
+
+### Defense and remediation
+
+- Remove backups, logs, source maps and debug files from production; enforce authorisation on every object and file.
+- Disable DTD processing and external entities in XML parsers where not required.
+- Allow-list upload types by content, rename files, limit size and store outside the web root.
+
+### Common beginner mistakes
+
+- Fuzzing file paths blindly and missing data exposed by an API or a direct known URL.
+- Uploading a valid image and assuming the upload feature is safe.
+- Reading real user data from a forgotten backup instead of stopping at proof.
+- Ignoring JSON fields that the UI does not show.

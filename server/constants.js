@@ -12,6 +12,7 @@ export const PLATFORMS = [
   "TryHackMe",
   "Hack The Box",
   "PicoCTF",
+  "CyLab",
   "OverTheWire",
   "PortSwigger",
   "OWASP Juice Shop",
@@ -60,6 +61,12 @@ export const CATEGORY_SEED = [
     slug: "ctf-writeups",
     description:
       "Competition solves across PicoCTF, OverTheWire and one-off capture-the-flag events.",
+  },
+  {
+    name: "CyLab Security Academy",
+    slug: "cylab",
+    description:
+      "Web exploitation and lab writeups from the CyLab Security Academy, the new home of picoCTF.",
   },
   {
     name: "Web Security",

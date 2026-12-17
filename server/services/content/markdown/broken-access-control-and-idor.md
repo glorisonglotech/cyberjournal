@@ -1,22 +1,53 @@
-## The most common paid finding
+## Know — Foundations and terminology
+
+Access control decides whether an authenticated user may read, change or delete a specific object or perform an action. Broken access control is the most common serious web finding. Insecure direct object reference (IDOR) is one form: a user changes an identifier such as /invoice/1042 to /invoice/1043 and receives someone else's record. Horizontal flaws cross between users of the same role; vertical flaws let a lower role perform a higher-role action.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Horizontal privilege escalation** | Accessing another user's data at the same privilege level. |
+| **Vertical privilege escalation** | Performing an action reserved for a higher role or admin. |
+| **Object identifier** | A value naming a record, such as a numeric ID, UUID, filename or email. |
+| **Tenant** | A customer organisation in a multi-tenant application; access must not cross tenant boundaries. |
+| **Indirect reference** | An ID that points to another object, such as a user ID inside an order or export job. |
+| **Impact proof** | Evidence showing exactly whose data or action you reached and why that violates policy. |
+
+### The most common paid finding
 
 Every object in a web application has an owner. Broken access control means the
 server checked whether you were logged in, but not whether the object was yours.
 
-## Learning objectives
+### Learning objectives
 
 - Distinguish horizontal, vertical and tenant-level authorisation failures.
 - Find object references in URLs, bodies, headers and GraphQL variables.
 - Prove cross-user impact with two accounts and no assumptions.
 - Recommend a fix that enforces ownership at the data layer.
 
-## Prerequisites
+### Prerequisites
 
 - Two accounts on the target, ideally in different tenants.
 - Burp Suite with Repeater.
 - A notes file mapping endpoints to objects.
 
-## Three failure shapes
+## Understand — How it works under the hood
+
+A request usually contains three things: who you are, what you want to do, and which object you are doing it to. Authentication checks the first. Authorisation must check that this subject may perform this action on this object. Many handlers load an object by ID and return it without comparing its owner to the session. Others check the role for the page but not for the API behind it. Because IDs often appear in URLs, hidden fields, JSON bodies and GraphQL queries, every place an identifier appears is a test point.
+
+### How it works, step by step
+
+1. **Create two accounts.** Use separate users or tenants and keep both sessions available.
+2. **Map object references.** Record every ID, filename and account field in requests.
+3. **Swap references.** Replace account A's identifier with account B's and compare responses.
+4. **Test vertical and indirect paths.** Call admin routes as a low role and change nested or batch references.
+5. **Prove minimal impact.** Show the data type or a redacted record; never touch more than needed.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Three failure shapes
 
 | Shape | Example | Impact |
 | --- | --- | --- |
@@ -27,7 +58,7 @@ server checked whether you were logged in, but not whether the object was yours.
 The third is the most severe and the least tested, because testers rarely sign
 up twice.
 
-## Where object references hide
+### Where object references hide
 
 - Path segments: `/api/invoices/4821`
 - Query parameters: `?user_id=812`
@@ -38,7 +69,7 @@ up twice.
 
 If an identifier appears anywhere in the request, it is user input.
 
-## The two-account method
+### The two-account method
 
 1. Create user A and user B. Give each one object of every type (project, invoice,
    file, message).
@@ -59,7 +90,7 @@ body containing A's data while using B's token.
 > Proving IDOR requires the response, not just a 200 status. A generic error page
 > with status 200 is not evidence.
 
-## Vertical checks
+### Vertical checks
 
 Map roles first:
 
@@ -82,7 +113,7 @@ curl -s -o out.json -w '%{http_code}\n' \
 A `200` with data is the finding. A `403` is the expected result and still worth
 recording, because the next endpoint may not match.
 
-## Tenant isolation
+### Tenant isolation
 
 Test with two organisations if the product supports them:
 
@@ -95,7 +126,7 @@ Test with two organisations if the product supports them:
 Header-based tenancy is often weaker than path-based tenancy because middleware
 may resolve it inconsistently across services.
 
-## Indirect references
+### Indirect references
 
 Numeric IDs are obvious. Indirect references are not:
 
@@ -108,7 +139,7 @@ Numeric IDs are obvious. Indirect references are not:
 echo 'VXNlcjoxMjM=' | base64 -d   # User:123
 ```
 
-## Proving impact without harm
+### Proving impact without harm
 
 Use your own two accounts. Stop at the minimum evidence: the returned record's
 identifier and one or two fields that prove ownership, not the full dataset.
@@ -120,7 +151,17 @@ GET /api/documents/9931 (token: user B)
 
 That is enough. Do not page through other users' data.
 
-## The fix
+## Master — Advanced edge cases, chaining and defense
+
+Masters test every access path, not just the first request. Try removing fields, duplicating parameters, using alternate methods, changing content types, and calling older API versions. Check export, search, batch, WebSocket and GraphQL endpoints that may use a different authorisation path. For multi-tenant apps, test organisation headers and invitation flows. Good fixes centralise policy checks, scope database queries by the authenticated owner and deny by default. Never rely on hidden IDs, UI hiding or client-side checks.
+
+### Defense and remediation
+
+- Check ownership and role on the server for every object action, using scoped queries such as findOne({id, ownerId}).
+- Deny by default and centralise access rules so new endpoints inherit them.
+- Avoid exposing sequential IDs where practical, but treat unguessable IDs only as an extra layer, not a control.
+
+### The fix
 
 Authorisation must be enforced server-side, at the query level:
 
@@ -139,7 +180,7 @@ const tenantId = req.user.tenantId;
 const rows = await Record.find({ tenantId });
 ```
 
-## Common mistakes
+### Common mistakes
 
 - Testing with a single account and calling an endpoint "secure".
 - Reporting a 200 without showing the data.
@@ -147,7 +188,7 @@ const rows = await Record.find({ tenantId });
 - Forgetting file downloads: `/api/files/123/download` may bypass the JSON check.
 - Assuming UUIDs are unguessable, so untested.
 
-## Toolbox
+### Toolbox
 
 | Task | Tool |
 | --- | --- |
@@ -156,7 +197,7 @@ const rows = await Record.find({ tenantId });
 | API testing | Postman, curl |
 | Role mapping | spreadsheet |
 
-## Practice lab
+### Practice lab
 
 1. Create two accounts and one object per account on a lab app.
 2. Swap the session token while keeping the object ID; record the result.
@@ -164,7 +205,7 @@ const rows = await Record.find({ tenantId });
 4. Call three admin endpoints with a normal user token.
 5. Write the finding with the request, the response and the fix.
 
-## Further reading
+### Further reading
 
 - OWASP WSTG — Authorisation testing (WSTG-ATHZ).
 - OWASP Top 10 — A01 Broken Access Control.

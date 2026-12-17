@@ -1,4 +1,19 @@
-## The sitemap is a marketing document
+## Know — Foundations and terminology
+
+Content discovery finds paths, files and endpoints that are not linked from the visible site. Examples include backups, old admin panels, API routes, configuration files, source maps and development endpoints. The goal is not to throw the largest wordlist at a server. It is to choose candidates from the application's shape and spot responses that differ from the baseline.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Wordlist** | A file of candidate paths or names, such as common.txt or raft directories. |
+| **Baseline response** | The normal response for a missing path, used to compare candidates. |
+| **Filter/matcher** | Rules that decide which responses to show or hide, based on status, size, words or lines. |
+| **Recursion** | Automatically scanning inside discovered directories. |
+| **Backup file** | A copy such as index.php.bak, .old, .zip or .swp that may expose source or secrets. |
+| **Source map** | A .map file that can reconstruct frontend source code. |
+
+### The sitemap is a marketing document
 
 Content discovery finds the parts of an application that the navigation does not
 link: backups, version control remnants, admin panels, debug routes, old APIs and
@@ -10,7 +25,7 @@ server responds when they exist.
 
 Content discovery (also called directory enumeration or fuzzing) is the process of finding hidden files, directories and endpoints on a web server. These are often not linked in the visible navigation but can contain sensitive information or functionality.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you will be able to:
 
@@ -20,7 +35,7 @@ By the end of this tutorial you will be able to:
 - Recurse without drowning in results.
 - Understand the methodology behind effective content discovery.
 
-## Prerequisites
+### Prerequisites
 
 - **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
@@ -29,7 +44,23 @@ By the end of this tutorial you will be able to:
 - A baseline request to compare against.
 - Permission to fuzz (check rate limits in the policy).
 
-## What is content discovery?
+## Understand — How it works under the hood
+
+A web server returns a response for every path. A missing path usually gives a consistent 404 with a known size. A real backup or admin page returns a different status, size or body. Content discovery works by sending many candidate paths and filtering out the baseline. The best candidates come from evidence: a site using WordPress suggests wp-admin and plugins; a React app suggests source maps and old API versions; an nginx server may expose status or backup files. Rate, timing and filters determine whether results are useful or just noise.
+
+### How it works, step by step
+
+1. **Learn the baseline.** Request several random paths and note status, size and body.
+2. **Pick candidates.** Use a general wordlist, then add technology-specific names and extensions.
+3. **Run a controlled scan.** Use gobuster, ffuf or feroxbuster with sane concurrency and filters.
+4. **Review differences.** Compare status, size, words, lines and content-type; open promising hits manually.
+5. **Recurse selectively.** Scan subdirectories only when a real directory is found and scope allows.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### What is content discovery?
 
 Content discovery is systematically testing different paths on a web server to see what exists. Think of it as trying every possible door in a building to see which ones open.
 
@@ -53,7 +84,7 @@ Content discovery is systematically testing different paths on a web server to s
 - **Version control:** `.git`, `.svn`, `.hg` directories
 - **Upload directories:** `/uploads`, `/files`, `/media`
 
-## Start with a baseline
+### Start with a baseline
 
 Before fuzzing, request a path that certainly does not exist and record the
 response: status, length, and body marker.
@@ -65,7 +96,7 @@ curl -s -o /dev/null -w '%{http_code} %{size_download}\n' https://target.example
 If that returns `200` with a full page, the application has a soft 404 and you
 must filter by size or content, not status code.
 
-## Choose the wordlist by shape
+### Choose the wordlist by shape
 
 | Target | Wordlist | Reason |
 | --- | --- | --- |
@@ -78,9 +109,9 @@ must filter by size or content, not status code.
 Bigger is not better. A 200,000-word list at 20 requests per second takes three
 hours and will find the same ten files as a targeted 5,000-word list.
 
-## The high-value classes
+### The high-value classes
 
-### Backups and editor artefacts
+#### Backups and editor artefacts
 
 ```text
 index.php.bak
@@ -103,7 +134,7 @@ ffuf -u https://target.example/FUZZ \
   -of json -o backup-scan.json
 ```
 
-### Version control remnants
+#### Version control remnants
 
 ```bash
 for path in .git/HEAD .git/config .svn/entries .hg/requires; do
@@ -115,7 +146,7 @@ done
 A readable `.git/HEAD` means the repository may be reconstructable. Report it;
 do not dump the whole repository.
 
-### Administrative surfaces
+#### Administrative surfaces
 
 Look for login panels and internal tooling:
 
@@ -129,7 +160,7 @@ ffuf -u https://target.example/FUZZ \
 A 401 or 403 here is a finding worth pursuing, not a dead end: it confirms the
 path exists.
 
-### Debug and metadata
+#### Debug and metadata
 
 ```bash
 for path in server-status actuator/env .well-known/security.txt robots.txt sitemap.xml; do
@@ -138,7 +169,7 @@ for path in server-status actuator/env .well-known/security.txt robots.txt sitem
 done
 ```
 
-## Filtering properly
+### Filtering properly
 
 ffuf filters are the difference between a readable run and a wall of noise:
 
@@ -157,7 +188,7 @@ ffuf -u https://target.example/FUZZ \
 
 Record the baseline size in your notes so the run is reproducible.
 
-## Recursion with a budget
+### Recursion with a budget
 
 Recursing finds nested admin areas; it also multiplies requests. Cap depth and
 use a smaller list at deeper levels.
@@ -175,7 +206,7 @@ feroxbuster -u https://target.example \
 > fuzzing at 10 req/s is not allowing 10,000 req/s because your tool defaults
 > higher.
 
-## What to do with a hit
+### What to do with a hit
 
 For each interesting response, ask three questions:
 
@@ -188,7 +219,17 @@ Screenshot the minimal evidence: the URL, the status, and the first few bytes of
 content that prove exposure. Do not download a database backup; demonstrate that
 it is retrievable.
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Experienced testers combine wordlists with application knowledge. They check robots.txt, sitemaps, JavaScript bundles, Git metadata and well-known files first. They use extensions matched to the stack and test backup suffixes on known filenames. They avoid recursion traps caused by wildcard routes or repeated directories. They understand that status 200 is not always a hit and 403 can still be interesting. Once a path is found, they inspect its content and access controls instead of immediately launching a larger scan.
+
+### Defensive view
+
+- Remove backups, archives, Git folders and source maps from production web roots.
+- Return a consistent not-found response and disable directory listing.
+- Rate-limit and alert on high-volume path scanning from a single source.
+
+### Common mistakes
 
 - Fuzzing without a baseline, then treating soft 404s as hits.
 - Using a 200k-word list against a scope that forbids heavy automation.
@@ -196,7 +237,7 @@ it is retrievable.
 - Missing `.git` because only directory lists were used.
 - Forgetting that a 403 is evidence: the route exists and is protected.
 
-## Toolbox
+### Toolbox
 
 | Purpose | Tool |
 | --- | --- |
@@ -205,7 +246,7 @@ it is retrievable.
 | VCS recovery | git-dumper (only with permission) |
 | Baseline checks | curl |
 
-## Practice lab
+### Practice lab
 
 1. On a lab target, capture the soft-404 baseline.
 2. Run a directory scan with a small list, then with a medium list. Compare hits.
@@ -213,7 +254,7 @@ it is retrievable.
 4. Check for `.git/HEAD` and explain what its status code means.
 5. Write a five-line finding note for the most interesting result.
 
-## Further reading
+### Further reading
 
 - OWASP WSTG — Review webserver metafiles and content discovery.
 - SecLists documentation — wordlist categories.

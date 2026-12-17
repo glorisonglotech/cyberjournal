@@ -1,4 +1,19 @@
-## One tool, four questions
+## Know — Foundations and terminology
+
+FFUF (Fuzz Faster U Fool) is a fast web fuzzer. You put the keyword FUZZ in a URL, header or body, give FFUF a wordlist, and it replaces the keyword with each line. It works for directories, files, parameters, values, virtual hosts and POST data. The core skill is not running FFUF; it is choosing a question, a wordlist and filters that make the results meaningful.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **FUZZ keyword** | The placeholder FFUF replaces with each wordlist entry; it can appear in URL, headers, cookies or data. |
+| **Matcher (-mc/-ms/-mw/-ml)** | Rules that decide which responses to show, by status, size, words or lines. |
+| **Filter (-fc/-fs/-fw/-fl)** | Rules that hide unwanted responses, such as baseline 404 size. |
+| **Recursion (-recursion)** | Automatically fuzzing discovered directories with -recursion-depth. |
+| **Rate (-rate)** | Requests per second; lower values are gentler and less detectable. |
+| **Vhost fuzzing** | Changing the Host header or using a custom Host value to find virtual hosts on one IP. |
+
+### One tool, four questions
 
 FFUF fuzzes any position you can mark with `FUZZ`. That makes it useful for
 directories, parameters, values, virtual hosts and request bodies — provided you
@@ -6,7 +21,7 @@ build filters that keep the output readable.
 
 FFUF (Fuzz Faster U Fool) is a web fuzzing tool that can test many different inputs quickly. It works by replacing a marker (usually `FUZZ`) in a request with values from a wordlist, then sending the request and analyzing the response.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you will be able to:
 
@@ -16,7 +31,7 @@ By the end of this tutorial you will be able to:
 - Control rate to stay inside programme limits.
 - Understand what fuzzing is and when to use it.
 
-## Prerequisites
+### Prerequisites
 
 - **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
@@ -25,7 +40,23 @@ By the end of this tutorial you will be able to:
 - SecLists wordlists.
 - A baseline response for the target.
 
-## What is fuzzing?
+## Understand — How it works under the hood
+
+FFUF sends one HTTP request per word and collects the responses. Without filters, a wildcard response or a uniform 404 creates pages of noise. You first send a random word to see the default response and then filter that status or size. For parameter discovery, you fuzz names and look for responses that differ from the baseline. For value fuzzing, you keep the parameter name and fuzz values such as IDs or usernames. For vhosts, the URL stays the same and the Host header changes. Output files let you analyse and rerun.
+
+### How it works, step by step
+
+1. **Define the question.** Are you looking for paths, parameters, values or virtual hosts?
+2. **Get the baseline.** Send random values and note status, size, words and lines.
+3. **Run with filters.** Use -mc all -fs <baseline-size> or status filters; cap -rate and threads.
+4. **Review anomalies.** Inspect different status, size, time or redirect behaviour.
+5. **Save and rerun.** Write JSON or CSV output and keep the exact command.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### What is fuzzing?
 
 Fuzzing is the process of sending many different inputs to a system to see how it responds. In web security, fuzzing typically means testing many different paths, parameters, or values to find hidden endpoints or vulnerabilities.
 
@@ -48,7 +79,7 @@ Fuzzing is the process of sending many different inputs to a system to see how i
 - **Value fuzzing:** Testing different values for a known parameter.
 - **Virtual host fuzzing:** Testing different Host headers to find hidden subdomains.
 
-## Step 1 — Baseline and filters
+### Step 1 — Baseline and filters
 
 ```bash
 curl -s -o /dev/null -w '%{http_code} %{size_download}\n' \
@@ -73,7 +104,7 @@ ffuf -u https://target.example/FUZZ \
 | `-rate` | Requests per second |
 | `-t` | Concurrency |
 
-## Step 2 — Directories and files
+### Step 2 — Directories and files
 
 ```bash
 ffuf -u https://target.example/FUZZ \
@@ -87,7 +118,7 @@ ffuf -u https://target.example/FUZZ \
 JSON output matters: it preserves size, words and status for later comparison, and
 it is evidence you can reproduce.
 
-## Step 3 — Parameters
+### Step 3 — Parameters
 
 Discover hidden query parameters:
 
@@ -102,7 +133,7 @@ ffuf -u 'https://target.example/api/search?FUZZ=test' \
 A different response size or status for one parameter name means the server treats
 it differently. That is a lead, not a finding.
 
-## Step 4 — Values
+### Step 4 — Values
 
 Once a parameter exists, fuzz its value:
 
@@ -117,7 +148,7 @@ ffuf -u 'https://target.example/api/users?id=FUZZ' \
 For authorisation testing, keep the session fixed and vary the ID; a 200 with data
 for an ID you do not own is the finding.
 
-## Step 5 — Virtual hosts
+### Step 5 — Virtual hosts
 
 ```bash
 ffuf -u https://target.example/ \
@@ -129,7 +160,7 @@ ffuf -u https://target.example/ \
 
 Filter by size because vhosts often return the same default page.
 
-## Step 6 — POST bodies
+### Step 6 — POST bodies
 
 ```bash
 ffuf -u https://target.example/api/login \
@@ -145,7 +176,7 @@ ffuf -u https://target.example/api/login \
 This is how user enumeration is measured at scale. Keep the rate low; login
 endpoints are monitored.
 
-## Step 7 — Reproducibility
+### Step 7 — Reproducibility
 
 ```bash
 ffuf ... -of json -o run-2026-11-15.json
@@ -164,7 +195,17 @@ result: /admin (403), /backup.zip (200)
 
 The next person — including future you — can rerun it.
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Experts run several focused passes instead of one huge generic scan. They use SecLists wordlists chosen for the task, combine GET and POST fuzzing, and test both parameter names and values. They discover vhosts by comparing responses when Host changes, then verify DNS and scope. They understand auto-calibration (-ac) and its limits. They use -t for concurrency and -rate to protect targets. Defensively, consistent error handling and rate limiting reduce the value of fuzzing.
+
+### Defense and remediation
+
+- Return uniform errors and rate-limit repeated requests from one source.
+- Avoid exposing hidden parameters or admin routes only through obscurity; enforce access control.
+- Log and alert on high-volume requests with fuzzing-like patterns.
+
+### Common mistakes
 
 - Fuzzing without a baseline, then chasing soft 404s.
 - Using default concurrency against a rate-limited scope.
@@ -172,7 +213,7 @@ The next person — including future you — can rerun it.
 - Treating a parameter-name hit as a vulnerability.
 - Losing output files, so the finding cannot be reproduced.
 
-## Toolbox
+### Toolbox
 
 | Purpose | Tool |
 | --- | --- |
@@ -181,7 +222,7 @@ The next person — including future you — can rerun it.
 | JSON inspection | jq |
 | Baseline | curl |
 
-## Practice lab
+### Practice lab
 
 1. Capture a baseline and run a directory scan with filters.
 2. Discover one hidden parameter with a parameter wordlist.
@@ -189,7 +230,7 @@ The next person — including future you — can rerun it.
 4. Test three virtual host names on a lab IP.
 5. Save the run configuration in your notes.
 
-## Further reading
+### Further reading
 
 - ffuf wiki — matchers, filters, output formats.
 - SecLists — wordlist selection.

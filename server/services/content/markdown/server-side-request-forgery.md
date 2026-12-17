@@ -1,23 +1,54 @@
-## The server as a proxy you do not control
+## Know — Foundations and terminology
+
+Server-side request forgery (SSRF) makes a server send a request to a destination chosen by the attacker. The server may reach internal services, cloud metadata endpoints or other machines behind the firewall that you cannot reach directly. SSRF is an access-control problem expressed through networking: the application trusts a URL supplied by a user and fetches it with its own network position and credentials.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **SSRF** | Making the server fetch an attacker-controlled URL, such as an image import, webhook or link preview. |
+| **Cloud metadata endpoint** | An internal address such as 169.254.169.254 that can return instance credentials or configuration. |
+| **Blind SSRF** | The response is not returned to you, so you confirm the request through an out-of-band interaction. |
+| **Allow-list** | A restricted set of permitted hosts or schemes, safer than a deny-list. |
+| **DNS rebinding** | A hostname that resolves first to a public IP and later to an internal IP to bypass validation. |
+| **Redirect chain** | An allowed URL that redirects the server to a blocked internal target. |
+
+### The server as a proxy you do not control
 
 SSRF happens when an application fetches a URL you supplied. The server sits
 inside the network, so its requests can reach things you cannot: metadata
 services, internal admin panels, and databases on localhost.
 
-## Learning objectives
+### Learning objectives
 
 - Identify URL-accepting features.
 - Confirm SSRF with an out-of-band listener before probing internals.
 - Bypass common allow-list and blocklist filters.
 - Demonstrate impact with cloud metadata, safely and minimally.
 
-## Prerequisites
+### Prerequisites
 
 - A lab with a URL-fetch feature (image import, webhook test, PDF renderer).
 - Burp Collaborator or interactsh.
 - Awareness of cloud metadata endpoints.
 
-## Where to look
+## Understand — How it works under the hood
+
+An application feature accepts a URL and a server-side HTTP client fetches it. If the server does not restrict the destination, you can point it at localhost, RFC1918 private ranges or link-local metadata. Validation that merely checks the hostname string can be bypassed with alternate IP representations, embedded credentials, DNS rebinding, redirects or URL parsers that disagree. Blind SSRF still matters: a webhook or PDF generator that triggers a DNS lookup to your collaborator proves the server made the request. SSRF can also target non-HTTP schemes such as file or gopher if the client supports them.
+
+### How it works, step by step
+
+1. **Find URL-taking features.** Look for import from URL, webhooks, image proxies, link previews, PDF generators and XML fetchers.
+2. **Use an out-of-band listener.** Supply a collaborator URL and watch for DNS or HTTP interaction.
+3. **Map reachable destinations.** Test loopback, private ranges, metadata and internal hostnames with harmless payloads.
+4. **Test validation bypasses.** Try redirects, alternate IP formats, decimal/octal encodings and DNS rebinding.
+5. **Prove impact minimally.** Show an internal response or a metadata field without extracting real secrets.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Where to look
 
 | Feature | Typical parameter |
 | --- | --- |
@@ -30,7 +61,7 @@ services, internal admin panels, and databases on localhost.
 
 Any feature that says "we will fetch this" is a candidate.
 
-## Step 1 — Confirm out-of-band
+### Step 1 — Confirm out-of-band
 
 Never start by requesting internal addresses. Confirm the server makes requests
 at all.
@@ -52,7 +83,7 @@ Content-Type: application/json
 A DNS or HTTP hit proves server-side fetching. If nothing arrives, the feature may
 be asynchronous, cached, or restricted to allow-listed domains.
 
-## Step 2 — Map what the server can reach
+### Step 2 — Map what the server can reach
 
 Once confirmed, test reachability with non-sensitive targets:
 
@@ -69,7 +100,7 @@ the instance role name is enough to prove impact; do not retrieve credentials.
 > Metadata credentials are live secrets. Stop at demonstrating access. Storing or
 > using them is outside a bounty's rules and often illegal.
 
-## Step 3 — Filter bypasses
+### Step 3 — Filter bypasses
 
 | Filter | Try |
 | --- | --- |
@@ -89,7 +120,7 @@ https://allowed.example/redirect?to=http://127.0.0.1:8080/
 If the fetcher follows redirects, the allow-list check happens before the redirect
 and never again.
 
-## Step 4 — Blind SSRF
+### Step 4 — Blind SSRF
 
 No response body is returned, but timing and errors still leak information:
 
@@ -100,7 +131,7 @@ No response body is returned, but timing and errors still leak information:
 Compare response times for internal addresses to build a rough port map. Keep the
 number of requests low; this is noisy for the target.
 
-## Step 5 — Demonstrate impact
+### Step 5 — Demonstrate impact
 
 Rank your evidence:
 
@@ -113,7 +144,17 @@ Rank your evidence:
 
 Write the report around what the server can reach, not around the payload.
 
-## The fix
+## Master — Advanced edge cases, chaining and defense
+
+Masters understand the network path as well as the parser. They know that blocking 127.0.0.1 is not enough: ::1, 0.0.0.0, 127.1, decimal addresses, IPv6-mapped addresses and DNS rebinding all exist. They test each redirect hop and each URL parser in the stack, because a validator may parse a URL differently from the HTTP client. They consider cloud IAM: metadata access may return temporary credentials, but some providers require a token header. Strong fixes resolve the destination, check the resolved IP against an allow-list, disable redirects, block link-local and private ranges at the network layer and use a metadata hop limit.
+
+### Defense and remediation
+
+- Allow-list exact hosts and schemes; resolve DNS and reject private, loopback and link-local IPs before connecting.
+- Disable automatic redirects or revalidate every hop, and isolate fetchers from metadata endpoints with network policy.
+- Use IMDSv2 with hop limits and give server roles minimal permissions instead of long-lived keys.
+
+### The fix
 
 1. **Allow-list destinations** by scheme and hostname, resolved and re-checked
    after redirects.
@@ -131,7 +172,7 @@ if (isPrivate(address)) throw new Error("blocked destination");
 await fetch(url, { redirect: "manual" });
 ```
 
-## Common mistakes
+### Common mistakes
 
 - Requesting metadata endpoints before confirming basic SSRF.
 - Reporting a 500 error as proof without a callback.
@@ -139,7 +180,7 @@ await fetch(url, { redirect: "manual" });
 - Ignoring redirect chains.
 - Retrieving credentials and storing them.
 
-## Toolbox
+### Toolbox
 
 | Purpose | Tool |
 | --- | --- |
@@ -148,7 +189,7 @@ await fetch(url, { redirect: "manual" });
 | DNS rebinding | rebind.network-style services (in labs only) |
 | Internal mapping | response timing |
 
-## Practice lab
+### Practice lab
 
 1. Find a URL-fetch feature in a lab and confirm a callback to your listener.
 2. Request `http://127.0.0.1:80` and record the difference from a closed port.
@@ -156,7 +197,7 @@ await fetch(url, { redirect: "manual" });
 4. Test a redirect-based bypass with a lab redirect endpoint.
 5. Write the finding with a callback log and an impact statement.
 
-## Further reading
+### Further reading
 
 - OWASP — SSRF Prevention Cheat Sheet.
 - PortSwigger Academy — SSRF labs.

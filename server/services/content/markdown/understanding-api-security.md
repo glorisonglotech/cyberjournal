@@ -1,10 +1,41 @@
-## Why API breaches look different
+## Know — Foundations and terminology
+
+An API is a contract for exchanging data and actions between programs. Mobile apps, single-page frontends and partners call it directly, so every check must happen on the server. API breaches usually come from broken object-level authorisation, broken function-level authorisation, mass assignment and weak token handling, not from exotic payloads. Testing an API means testing whether each caller can reach only the objects and actions they are entitled to.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Endpoint** | A method and path such as GET /api/orders/42. |
+| **BOLA/IDOR** | Broken object-level authorisation: a caller can read or change another user's object by changing its identifier. |
+| **BFLA** | Broken function-level authorisation: a normal user can call an admin action. |
+| **Mass assignment** | The server accepts and saves fields the client was never meant to control. |
+| **Bearer token/JWT** | A credential sent in the Authorization header, often a signed JSON Web Token with claims. |
+| **Rate limit** | A control that restricts how many requests a client may make in a time window. |
+
+### Why API breaches look different
 
 A web application shows you its surface. An API hides it: endpoints are called by clients you did not write, parameters travel in JSON, and every object is addressable by an identifier. That combination produces three failure modes that scanners rarely catch — broken object-level authorisation, mass assignment, and tokens that are validated for existence rather than intent.
 
 This tutorial works through each one with a vulnerable Express handler and the fix, because the pattern transfers to any framework.
 
-## 1. Broken object-level authorisation (BOLA)
+## Understand — How it works under the hood
+
+A request carries an identity, usually a token, and an action, such as reading order 42. Authentication answers who you are. Authorisation answers whether this identity may perform this action on this object. Many frameworks expose model objects directly, so a handler does findById(id) and forgets to check that the record belongs to the caller. Similarly, a controller may bind the JSON body to a model and accept role or owner fields. Tokens add another trust boundary: a signature proves the issuer created the token, but the server must still validate algorithm, expiry, audience and current account state.
+
+### How it works, step by step
+
+1. **Discover the surface.** Collect endpoints, methods, versions and object identifiers from documentation, traffic and JavaScript.
+2. **Create two accounts.** Use separate low-privilege users so every access check has a baseline.
+3. **Test object access.** Swap IDs, emails, tenant headers and nested references between the accounts.
+4. **Test function and field access.** Call admin routes as a user and add unexpected fields to create and update requests.
+5. **Check token lifecycle.** Test expiry, logout invalidation, audience and role changes, then record minimal evidence.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### 1. Broken object-level authorisation (BOLA)
 
 The endpoint is correct in every way except one: it authenticates the caller and then trusts the identifier they supplied.
 
@@ -43,7 +74,7 @@ router.get("/api/invoices/:id", requireAuth, async (req, res) => {
 
 BOLA is consistently the top entry in the OWASP API Security Top 10 because it needs no exploit: a valid session and a loop over identifiers is enough.
 
-## 2. Mass assignment
+### 2. Mass assignment
 
 Frameworks make it easy to bind a request body onto a model. That convenience is the vulnerability.
 
@@ -89,7 +120,7 @@ router.patch("/api/users/me", requireAuth, async (req, res) => {
 > [!TIP]
 > Test this by sending a privileged field and checking the response, not the status code. A `200` with `"role": "admin"` is the finding.
 
-## 3. Tokens: validate intent, not just signature
+### 3. Tokens: validate intent, not just signature
 
 A JWT signature proves the token was issued by you. It does not prove the token should still work.
 
@@ -127,9 +158,9 @@ export function requireAuth(req, res, next) {
 
 Storing tokens in `localStorage` makes any XSS a full account takeover. For browser clients, an `HttpOnly`, `SameSite=Lax` cookie removes that path — and then requires CSRF protection, which is a fair trade to make deliberately.
 
-## 4. The quieter failures
+### 4. The quieter failures
 
-### Excessive data exposure
+#### Excessive data exposure
 
 Returning the whole document is easier than shaping a response, and it leaks fields you never intended to publish:
 
@@ -141,7 +172,7 @@ res.json(user);
 res.json({ id: user.id, displayName: user.displayName, avatarUrl: user.avatarUrl });
 ```
 
-### Unlimited resource consumption
+#### Unlimited resource consumption
 
 An endpoint that accepts a 50 MB JSON body or an unbounded `limit` parameter is a denial-of-service surface:
 
@@ -153,7 +184,7 @@ const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
 
 Pair that with per-identity rate limiting on authentication and write endpoints. Limit by account, not only by IP — attackers rotate IPs, accounts are expensive.
 
-### Verb and content-type confusion
+#### Verb and content-type confusion
 
 ```bash
 # does the API honour methods the client never sends?
@@ -163,7 +194,7 @@ curl -i -X POST http://localhost:4000/api/articles/123 -H "Content-Type: text/pl
 
 Test each endpoint with the wrong method, the wrong content type, and no body. Consistent `405`/`415` responses are a sign the routing layer is explicit.
 
-## A test plan you can run in ten minutes
+### A test plan you can run in ten minutes
 
 ```bash
 BASE=http://localhost:4000
@@ -193,7 +224,23 @@ done | sort | uniq -c
 
 Expect: `401`, `404`, unchanged `role`, `413`, and a `429` after a handful of attempts.
 
-## Lessons Learned
+## Master — Advanced edge cases, chaining and defense
+
+Advanced API testing covers the edges: batch endpoints that accept many IDs, GraphQL fields and nested resolvers, search and export routes that bypass per-object checks, and older API versions still deployed. Test content-type parsing differences, method override headers and HTTP parameter pollution. For token flaws, check whether the server accepts alg none, mixes public keys with HMAC secrets or trusts stale roles. Defensive design centralises authorisation in middleware or policy code, uses opaque server-side sessions or short-lived validated tokens, allow-lists response fields and request fields, and rate-limits sensitive actions.
+
+### Defense and remediation
+
+- Authorise every object access against the authenticated subject, not just against login.
+- Allow-list request fields and use separate schemas for input and output.
+- Validate token algorithm, signature, issuer, audience, expiry and revocation on every request.
+
+### Common beginner mistakes
+
+- Testing only with one account and never checking whether another user's object is exposed.
+- Assuming an unguessable ID is an access control.
+- Trusting the JWT payload before verifying the signature and claims.
+
+### Lessons Learned
 
 - **Authorisation belongs in the query**, next to the data it protects.
 - **Allow-list fields, never block-list them.** New schema fields are silently exposed otherwise.
@@ -201,7 +248,7 @@ Expect: `401`, `404`, unchanged `role`, `413`, and a `429` after a handful of at
 - **Shape responses explicitly.** Serialisation is a security boundary.
 - **Log authorisation failures.** A single account receiving `404` across many identifiers is an attack signature.
 
-## References
+### References
 
 - OWASP API Security Top 10 (2023)
 - OWASP ASVS v4 — Chapter 4, Access Control

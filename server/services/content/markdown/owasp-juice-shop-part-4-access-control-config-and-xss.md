@@ -1,7 +1,22 @@
 > [!NOTE]
 > Part 4 of five. Part 3 covered exposed data, XXE and validation. This part covers what happens *after* authentication succeeds: object-level authorisation, configuration that ships development behaviour to production, and script execution in the shop's origin.
 
-## Broken access control
+## Know — Foundations and terminology
+
+This part covers broken access control, security misconfiguration and cross-site scripting. Access control challenges include IDORs, forged or hidden admin routes and basket or review manipulation. Misconfiguration includes exposed error pages, deprecated interfaces, weak CSP and permissive CORS. XSS challenges cover reflected, stored, DOM-based and CSP-bypass cases. Together they show how failures survive login and appear in the browser.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **IDOR/BOLA** | Changing an object identifier to access another user's data. |
+| **CORS** | Cross-Origin Resource Sharing headers; permissive settings can let another site read authenticated API responses. |
+| **CSRF** | Cross-site request forgery, making a logged-in browser perform an unwanted action. |
+| **CSP** | Content Security Policy, a header limiting scripts; misconfigurations or bypasses weaken its protection. |
+| **DOM XSS** | JavaScript writes untrusted source data into a dangerous sink in the browser. |
+| **SSRF** | Server-side request forgery, making the server fetch an attacker-controlled URL. |
+
+### Broken access control
 
 Authentication is a gate. Authorisation is a decision made at every object, on every request. Juice Shop's access-control challenges all share one failure: the server knows who you are, then forgets to ask whether the object belongs to you.
 
@@ -9,7 +24,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 ![Vulnerable basket lookup by URL id compared with a query scoped to the token's user id](/diagrams/juice-shop-access-control.svg "Figure 8 — The difference is one predicate. `findByPk(id)` trusts the caller; `findOne({id, userId})` asks whether the caller owns it.")
 
-### AI Debugging · ★★★
+#### AI Debugging · ★★★
 
 **Beginner concept.** A chatbot's debug or status endpoint exposes internal configuration — model name, prompt fragments, tool calls — to any authenticated user. The route is for operators, not customers.
 
@@ -24,7 +39,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 **Root cause and fix.** A privileged route is protected by obscurity or by a client-side check. Enforce role checks server-side, keep debug endpoints out of production builds, and return only the fields the feature needs.
 
-### Admin Section · ★★
+#### Admin Section · ★★
 
 **Beginner concept.** The administration page is a client-side route. Hiding the link does not protect the API behind it, and the route itself is discoverable in the bundle.
 
@@ -39,7 +54,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 **Root cause and fix.** The route is hidden but the data endpoints are the real boundary. Protect every admin API with a server-side role check, deny by default, and test with a customer token.
 
-### CSRF · ★★★
+#### CSRF · ★★★
 
 **Beginner concept.** Cross-site request forgery makes a logged-in browser send a state-changing request to another site. Cookies are attached automatically; the attacker never reads the response, only causes the action.
 
@@ -62,7 +77,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 **Root cause and fix.** The endpoint authenticates with a cookie and does not require a CSRF token or check `Origin`. Use `SameSite=Lax` or `Strict`, require a per-session CSRF token on state-changing requests, and reject requests whose `Origin` is not allow-listed.
 
-### Easter Egg · ★★★★
+#### Easter Egg · ★★★★
 
 **Beginner concept.** An easter egg is a hidden feature, route or message left by developers. It is not always a vulnerability, but it is unreviewed code and content.
 
@@ -77,7 +92,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 **Root cause and fix.** Hidden features bypass normal review and can expose internal jokes, data or routes. Remove them from production, or treat them as reviewed code with tests and access controls.
 
-### Five-Star Feedback · ★★
+#### Five-Star Feedback · ★★
 
 **Beginner concept.** An administrator can delete feedback. The challenge is to remove every five-star rating, demonstrating that destructive bulk actions are one click away and poorly audited.
 
@@ -92,7 +107,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 **Root cause and fix.** This is a business-logic and audit problem, not an auth bypass. Require confirmation for destructive actions, log who deleted what, soft-delete with retention, and consider whether ratings should ever be deletable by a single role.
 
-### Forged Feedback · ★★★
+#### Forged Feedback · ★★★
 
 **Beginner concept.** The feedback endpoint accepts a `UserId` from the request body. If the server does not overwrite it with the authenticated user's id, you can post feedback in someone else's name.
 
@@ -111,7 +126,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 **Root cause and fix.** Mass assignment on a foreign key. Ignore client-supplied `UserId` and set it from the session, or allow-list the writable fields.
 
-### Forged Review · ★★★
+#### Forged Review · ★★★
 
 **Beginner concept.** The review update endpoint authorises by the review id in the body, not by the review's author. Change the id and you edit someone else's review.
 
@@ -126,7 +141,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 **Root cause and fix.** The handler fetches by id and never checks `authorId`. Add the author predicate to the `WHERE` clause and return `404` for foreign reviews.
 
-### Manipulate Basket · ★★★
+#### Manipulate Basket · ★★★
 
 **Beginner concept.** A basket item belongs to a basket, and a basket belongs to a user. If the create/update endpoint accepts a `BasketId` from the client, you can add items to someone else's basket.
 
@@ -141,7 +156,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 **Root cause and fix.** The foreign key is client-controlled and not scoped to the session. Derive the basket from the authenticated user, validate that the product is active and the quantity is in range, and return `403` for a foreign basket.
 
-### Passkey Hijack · ★★★★
+#### Passkey Hijack · ★★★★
 
 **Beginner concept.** Passkey hijacking redirects a victim's credential registration or assertion to an attacker-controlled account. The flaw is usually a missing binding between the credential and the authenticated user, or a registration flow that accepts a credential for another user.
 
@@ -157,7 +172,7 @@ The test is mechanical. Create two accounts. Perform every action as account A. 
 
 **Root cause and fix.** Bind credentials to the authenticated user at registration, verify the attestation and client data, check the challenge and origin, and never accept a user handle as proof of identity.
 
-### Product Tampering · ★★★
+#### Product Tampering · ★★★
 
 **Beginner concept.** Product records are editable through an API that is meant for administrators. If the write endpoint lacks a role check, a customer can change a product description — including a link.
 
@@ -182,7 +197,7 @@ Content-Type: application/json
 
 **Root cause and fix.** The endpoint lacks `restrictTo("admin")`, or the description is not sanitised. Add the role check, allow-list writable fields, and sanitise HTML on write and render.
 
-### SSRF · ★★★★
+#### SSRF · ★★★★
 
 **Beginner concept.** Server-side request forgery makes the server fetch a URL you choose. The request originates inside the network, so it can reach services that the internet cannot.
 
@@ -197,7 +212,7 @@ Content-Type: application/json
 
 **Root cause and fix.** The server fetches an arbitrary URL without validation. Allow-list schemes and hosts, block private and link-local ranges, disable redirects, and fetch through an egress proxy with its own allow-list.
 
-### View Basket · ★★
+#### View Basket · ★★
 
 **Beginner concept.** A basket is fetched by an id from the URL. If the query does not include the authenticated user, changing the number shows another customer's basket.
 
@@ -218,7 +233,7 @@ Authorization: Bearer <your token>
 
 **Root cause and fix.** `findByPk(id)` instead of `findOne({id, userId})`. Scope the query to the session's user and return `404` for foreign baskets.
 
-### Web3 Sandbox · ★★★★
+#### Web3 Sandbox · ★★★★
 
 **Beginner concept.** A development sandbox for writing smart contracts was deployed with the shop. It is an unauthenticated code-execution surface and an information leak.
 
@@ -233,11 +248,27 @@ Authorization: Bearer <your token>
 
 **Root cause and fix.** A development tool shipped in the production bundle. Remove it from production builds, gate it behind an admin role and a separate environment, and never expose an RPC endpoint with funds.
 
-## Security misconfiguration
+## Understand — How it works under the hood
+
+Access control must be checked on the server for every object and action. If the API uses the object ID from the URL and never compares the owner to the session, changing the ID accesses another basket or review. Hidden admin routes are still callable if the backend trusts a role claim or only hides the link. Misconfigured error pages and deprecated endpoints reveal internal details or bypass newer protections. XSS occurs when user input reaches HTML, an attribute or a DOM sink without correct encoding. CSP can limit script execution, but only if it is configured strictly and has no dangerous allow-listed sources.
+
+### How it works, step by step
+
+1. **Create two users.** Capture each session and the IDs of their baskets, reviews and orders.
+2. **Swap object IDs.** Change basket, review and user IDs between accounts and compare API responses.
+3. **Call hidden routes.** Extract routes from JavaScript and call admin or deprecated endpoints with a normal session.
+4. **Test rendering.** Submit harmless script markers in reviews, search and profile fields; inspect DOM sinks.
+5. **Check browser controls.** Review CSP, CORS, cookies and CSRF protections and test whether the proof still executes.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Security misconfiguration
 
 A misconfiguration is a correct feature in the wrong environment: directory listing on, a deprecated endpoint still mounted, verbose errors in production, a support account with a weak KeePass password. None of these is a coding bug in the narrow sense; all of them are exploitable.
 
-### Cross-Site Imaging · ★★★★
+#### Cross-Site Imaging · ★★★★
 
 **Beginner concept.** The deluxe membership page composes an image from a client-supplied URL. If the URL is not validated, the page can be made to load an arbitrary cross-site image — and, with a redirect chain, bypass a naive allow-list.
 
@@ -253,7 +284,7 @@ A misconfiguration is a correct feature in the wrong environment: directory list
 
 **Root cause and fix.** A client-controlled URL is embedded without a scheme/host allow-list. Resolve images server-side, allow-list hosts, and serve a local placeholder when validation fails.
 
-### Deprecated Interface · ★★★
+#### Deprecated Interface · ★★★
 
 **Beginner concept.** An old B2B XML interface is still mounted after the UI stopped using it. Deprecated does not mean disabled.
 
@@ -277,7 +308,7 @@ Content-Type: application/xml
 
 **Root cause and fix.** Dead interfaces are left mounted. Remove deprecated routes from the build, block their content types at the edge, and inventory endpoints as part of release review.
 
-### Error Handling · ★★★
+#### Error Handling · ★★★
 
 **Beginner concept.** Applications fail in different ways: a JSON error here, an HTML stack trace there, a raw database message somewhere else. Inconsistent errors leak internals and make monitoring unreliable.
 
@@ -298,7 +329,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** No central error handler, or one that only covers part of the app. Normalise errors at the edge, map known failures to safe status codes, log the detail server-side with a correlation id, and never return stack traces.
 
-### Login Support Team · ★★★★★
+#### Login Support Team · ★★★★★
 
 **Beginner concept.** The support team stores its credentials in a KeePass database that is downloadable from the shop. The database's master password follows a policy that can be brute-forced.
 
@@ -313,7 +344,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** A credential database is publicly downloadable, and its master password is weak. Remove it from the web root, rotate every credential inside, require MFA for support accounts, and store secrets in a managed vault.
 
-### Misplaced IaC Files · ★★★
+#### Misplaced IaC Files · ★★★
 
 **Beginner concept.** Infrastructure as Code files describe servers, buckets, network rules and sometimes secrets. They were accidentally included in the web deliverable.
 
@@ -328,7 +359,7 @@ Host: 127.0.0.1:3000
 
 **Root cause and fix.** Build artefacts include repository files. Exclude IaC, `.git`, tests and CI configuration from the deployable, scan the artefact for secrets, and rotate anything that was exposed.
 
-## Cross Site Scripting (XSS)
+### Cross Site Scripting (XSS)
 
 XSS is code execution in your origin. The payload in Juice Shop is a marker, `alert(\`xss\`)` inside an iframe, but the impact in a real application is not a popup: script can read the DOM, act as the user, rewrite the page and steal anything the page can reach.
 
@@ -340,7 +371,7 @@ Three delivery paths matter:
 
 ![Reflected, stored and DOM-based XSS paths converging on execution in the shop origin, with three defences](/diagrams/juice-shop-xss-paths.svg "Figure 9 — The delivery path changes the exploit; the root cause does not. Encode for the sink, use safe APIs, and contain the blast radius.")
 
-### API-only XSS · ★★★★
+#### API-only XSS · ★★★★
 
 **Beginner concept.** A persisted XSS does not need the frontend. If the API accepts an HTML payload in a field that the admin page later renders, posting JSON directly is enough.
 
@@ -361,7 +392,7 @@ to `POST /api/Users`.
 
 **Root cause and fix.** Stored user input is rendered as HTML in the admin UI. Encode on output, render as text, validate email format at the API, and use a sanitizer as defence in depth — not as the only control.
 
-### Bonus Payload · ★★
+#### Bonus Payload · ★★
 
 **Beginner concept.** A filter that blocks one tag can often be bypassed with another tag or encoding. The challenge rewards a second working payload for the DOM XSS sink.
 
@@ -381,7 +412,7 @@ to `POST /api/Users`.
 
 **Root cause and fix.** Blocklist filtering. Do not filter tags; encode data for the sink, or sanitize with a maintained allow-list parser. Client-side filtering is not a security boundary at all.
 
-### CSP Bypass · ★★★★
+#### CSP Bypass · ★★★★
 
 **Beginner concept.** A Content Security Policy limits which scripts may run. A policy with `unsafe-inline`, a permissive CDN or a JSONP endpoint can often be bypassed. The challenge asks for script execution on a legacy page despite the CSP.
 
@@ -397,7 +428,7 @@ to `POST /api/Users`.
 
 **Root cause and fix.** A policy that is too permissive, combined with an HTML injection sink. Remove `unsafe-inline`, use nonces or hashes, avoid allow-listed JSONP endpoints, and still fix the output encoding — CSP is containment, not the primary fix.
 
-### Client-side XSS Protection · ★★★★
+#### Client-side XSS Protection · ★★★★
 
 **Beginner concept.** The registration form validates the email in JavaScript. The API does not. A payload that the browser would reject can be posted directly.
 
@@ -416,7 +447,7 @@ to `POST /api/Users`.
 
 **Root cause and fix.** Validation exists only in the client, and output is not encoded. Validate at the API and encode at the renderer.
 
-### DOM XSS · ★★★
+#### DOM XSS · ★★★
 
 **Beginner concept.** The server is not involved. Client-side code takes the search term (or a URL fragment) and writes it into `innerHTML`, so the browser parses the payload as HTML.
 
@@ -436,7 +467,7 @@ to `POST /api/Users`.
 
 **Root cause and fix.** Untrusted data is written into an HTML sink. Use `textContent`, framework escaping, or a sanitizer for rich text. Do not rely on server-side encoding for DOM sinks.
 
-### HTTP-Header XSS · ★★★★
+#### HTTP-Header XSS · ★★★★
 
 **Beginner concept.** A header value is stored and later rendered in the profile's "last login IP" field. Headers are input too.
 
@@ -460,7 +491,7 @@ True-Client-IP: <iframe src="javascript:alert(`xss`)">
 
 **Root cause and fix.** A client-controlled header is persisted and rendered as HTML. Never trust `X-Forwarded-For` or `True-Client-IP` without a trusted-proxy configuration, and encode the value on output.
 
-### Reflected XSS · ★★★
+#### Reflected XSS · ★★★
 
 **Beginner concept.** A request value is echoed into the response without encoding. The payload lives in a link, so the victim has to click it.
 
@@ -480,7 +511,7 @@ http://127.0.0.1:3000/#/track-result?id=<iframe src="javascript:alert(`xss`)">
 
 **Root cause and fix.** The query parameter is interpolated into HTML. Encode on output, validate the id format, and avoid rendering raw HTML in the tracking component.
 
-### Server-side XSS Protection · ★★★★
+#### Server-side XSS Protection · ★★★★
 
 **Beginner concept.** The server uses `sanitize-html` 1.4.2, which does not sanitise recursively. A nested payload survives the first pass, and the browser repairs the markup into an executable tag.
 
@@ -500,7 +531,7 @@ http://127.0.0.1:3000/#/track-result?id=<iframe src="javascript:alert(`xss`)">
 
 **Root cause and fix.** A known-vulnerable sanitizer version and non-recursive sanitisation. Upgrade the library, sanitize until the output is stable, and still encode on output. Dependency scanning would have caught the version.
 
-### Video XSS · ★★★★★★
+#### Video XSS · ★★★★★★
 
 **Beginner concept.** The promotion page embeds a video whose URL or configuration is influenced by the request. Injecting markup into that surface executes on the shop's origin.
 
@@ -518,3 +549,20 @@ http://127.0.0.1:3000/#/track-result?id=<iframe src="javascript:alert(`xss`)">
 
 > [!TIP]
 > End of Part 4. Continue with [Part 5](/writeups/owasp-juice-shop/owasp-juice-shop-part-5-crypto-components-and-obscurity) for deserialization, vulnerable components, crypto, observability and the remaining categories.
+
+## Master — Advanced edge cases, chaining and defense
+
+Masters prove impact and explain fixes. For IDOR, show one other user's data and stop. For XSS, show execution in a real victim context and note whether CSP, HttpOnly cookies or token storage limit the impact. For CORS, show that an attacker origin can read a sensitive response with credentials. For SSRF, prove which internal destinations the server can reach. Fixes centralise authorisation, avoid wildcard CORS with credentials, enforce strict CSP with nonces, encode output for context and use safe DOM APIs instead of innerHTML.
+
+### Defense and remediation
+
+- Enforce object and role authorisation server-side for every endpoint and version.
+- Restrict CORS to known origins and set a strict CSP without unsafe-inline or broad allow-lists.
+- Encode output by context, prefer textContent over innerHTML and set HttpOnly and SameSite cookies.
+
+### Common beginner mistakes
+
+- Swapping IDs while using the wrong session, then misreading the response.
+- Treating a hidden admin link as an access control.
+- Reporting a CSP header as present without testing whether it actually blocks scripts.
+- Submitting a stored XSS payload that only displays in your own profile.

@@ -1,4 +1,18 @@
-## Executive Summary
+## Know — Foundations and terminology
+
+CyberHeroes is an easy Linux room built around a small web login. The page looks like the whole application, but the browser receives JavaScript that checks credentials on the client. Once that logic is bypassed, the real server-side flaw appears: a diagnostic feature passes user input to a shell command. The room teaches you to inspect the client, test the server, and then turn a web shell into root.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Client-side authentication** | Checking a password in JavaScript in the browser. The user controls that code, so it is not a security boundary. |
+| **Command injection** | Putting untrusted input into an operating-system command so that input can add extra commands. |
+| **Web shell** | A small uploaded script that runs commands on the server when you send requests to it. |
+| **SUID** | A Linux permission bit that lets a program run with the file owner's rights, often root. |
+| **Enumeration** | Systematically listing services, files, users and permissions before selecting an attack. |
+
+### Executive Summary
 
 CyberHeroes is a small Linux room built around one bad assumption: that the browser can be trusted to enforce authentication. The web application does the credential check in JavaScript, ships the result as a cookie, and then hands user input straight to a system command. Three separate mistakes, each individually common, combine into a full compromise.
 
@@ -7,7 +21,7 @@ The room is rated **Easy** and is a good first walkthrough because nothing here 
 > [!NOTE]
 > This is a demonstration writeup shipped with the journal. The approach is real; flag values are redacted and a few steps are condensed so the article stays readable.
 
-## Introduction
+### Introduction
 
 The scope is a single host exposing SSH and HTTP. The stated objective is two flags — a user flag reachable from a web shell and a root flag that requires local privilege escalation.
 
@@ -19,7 +33,23 @@ The scope is a single host exposing SSH and HTTP. The stated objective is two fl
 | Difficulty | Easy |
 | Focus | Client-side auth, command injection, sudo misconfiguration |
 
-## Reconnaissance
+## Understand — How it works under the hood
+
+The login form sends nothing to the server until JavaScript approves it. A tester opens the browser's developer tools, reads the script and finds the comparison, or simply notices the credential values. Bypassing it reaches a page that calls a server feature. The server concatenates a parameter into a shell command, so characters such as a semicolon or pipe start a second command. Because the web server runs as a normal user, the first shell is limited. A binary with the SUID bit and a known escape path then executes code as root. Every step follows from where trust was placed: first in the browser, then in an unquoted string, then in an over-privileged binary.
+
+### How it works, step by step
+
+1. **Enumerate.** Port scan and web content discovery reveal the site and hidden paths.
+2. **Read the client.** Inspect the page source and JavaScript to find how the login is checked.
+3. **Bypass and confirm.** Reach the authenticated page and observe its requests.
+4. **Inject.** Break out of the server-side command and obtain command execution as the web user.
+5. **Escalate.** Find the SUID binary and use a known escape to read the root flag.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Reconnaissance
 
 Start with a full TCP scan and a service probe. `-sC` and `-sV` are enough here; `--min-rate` keeps the scan quick without turning it into a port flood.
 
@@ -36,9 +66,9 @@ PORT   STATE SERVICE VERSION
 
 Two services, one web root, no surprises. When a room offers HTTP and nothing else, the web application *is* the box.
 
-## Enumeration
+### Enumeration
 
-### Directory discovery
+#### Directory discovery
 
 ```bash
 gobuster dir -u http://10.10.84.12 \
@@ -54,7 +84,7 @@ gobuster dir -u http://10.10.84.12 \
 
 `/js` is the interesting one. Application logic that lives in a served directory is logic an attacker can read.
 
-### Reading the client
+#### Reading the client
 
 ```bash
 curl -s http://10.10.84.12/js/script.js | head -n 60
@@ -76,7 +106,7 @@ function authenticate() {
 > [!WARNING]
 > A client-side check is not authentication. Anything the browser can evaluate, the user can evaluate — and then change. This is a design flaw, not a "hardcoded password" bug, and the fix belongs on the server.
 
-## Vulnerability Analysis
+### Vulnerability Analysis
 
 Two findings, in the order I would report them:
 
@@ -85,7 +115,7 @@ Two findings, in the order I would report them:
 
 The second is the one that yields a shell, but the first is what makes it reachable without credentials.
 
-## Initial Access
+### Initial Access
 
 Set the cookie directly rather than replaying the login form:
 
@@ -124,7 +154,7 @@ export TERM=xterm
 stty raw -echo; fg
 ```
 
-### User flag
+#### User flag
 
 ```bash
 find / -name "user.txt" -type f 2>/dev/null
@@ -135,7 +165,7 @@ cat /home/*/user.txt
 THM{<redacted>}
 ```
 
-## Privilege Escalation
+### Privilege Escalation
 
 Local enumeration starts with identity and rights, not with a script:
 
@@ -184,7 +214,7 @@ id
 uid=1000(www-data) gid=1000(www-data) euid=0(root)
 ```
 
-### Root flag
+#### Root flag
 
 ```bash
 cat /root/root.txt
@@ -194,7 +224,7 @@ cat /root/root.txt
 THM{<redacted>}
 ```
 
-## Flags and Proof of Completion
+### Flags and Proof of Completion
 
 ```collapse Flag summary
 | Flag | Location | Access |
@@ -203,14 +233,7 @@ THM{<redacted>}
 | root.txt | `/root/root.txt` | SUID bash |
 ```
 
-## Lessons Learned
-
-- **Put the authorisation decision on the server.** A client-side gate is a UI convenience at best. Session state belongs in an HttpOnly cookie that the server validates on every request.
-- **Escape at the boundary, not at the input.** Whitelisting the ping target to an IPv4 address removes the entire injection class; `escapeshellarg()` alone is a mitigation, not a design.
-- **Directory permissions are privilege.** Writing to a directory that a root-run interpreter reads from is equivalent to editing its code.
-- **Read the manifest, not just the page.** The room's most valuable artefact was a JavaScript file, and it was one `curl` away.
-
-## Tools Used
+### Tools Used
 
 | Tool | Purpose |
 | --- | --- |
@@ -220,7 +243,30 @@ THM{<redacted>}
 | Burp Suite | Replaying the authenticated request |
 | netcat | Reverse shell listener |
 
-## References
+## Master — Advanced edge cases, chaining and defense
+
+Masters do not stop at the first payload. They determine the exact execution context: which shell runs, which characters are filtered, whether output returns in the response or must be written to a file, and whether the web root is writable. They establish a stable foothold before enumerating local users, sudo rights, SUID files, cron jobs and credentials. In a report, they explain the two root causes separately: client-side-only authentication and command injection, then the privilege escalation weakness. Fixes include server-side authentication, avoiding shell calls and running only required processes with minimal rights.
+
+### Defense and remediation
+
+- Authenticate and authorise every sensitive action on the server; never rely on JavaScript checks.
+- Use argument lists or safe process APIs instead of concatenating input into a shell.
+- Remove unnecessary SUID bits and patch locally installed software with known escalation paths.
+
+### Common beginner mistakes
+
+- Spending time brute-forcing a password that the client already reveals.
+- Stopping at the first shell and treating it as root without checking whoami and sudo rights.
+- Reporting only the payload instead of the missing server-side check and the exposed feature.
+
+### Lessons Learned
+
+- **Put the authorisation decision on the server.** A client-side gate is a UI convenience at best. Session state belongs in an HttpOnly cookie that the server validates on every request.
+- **Escape at the boundary, not at the input.** Whitelisting the ping target to an IPv4 address removes the entire injection class; `escapeshellarg()` alone is a mitigation, not a design.
+- **Directory permissions are privilege.** Writing to a directory that a root-run interpreter reads from is equivalent to editing its code.
+- **Read the manifest, not just the page.** The room's most valuable artefact was a JavaScript file, and it was one `curl` away.
+
+### References
 
 - TryHackMe — CyberHeroes room
 - OWASP WSTG — Testing for Command Injection (WSTG-INPV-12)

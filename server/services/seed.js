@@ -36,8 +36,10 @@ const EXTRA_TAGS = [
  * Synchronises the catalogue with the database.
  *
  * - Categories, tags and the administrator are always ensured.
- * - Articles are inserted by slug; existing entries are never overwritten, so
- *   edits made in the admin desk survive a re-seed.
+ * - Articles are inserted by slug. Existing catalogue entries are refreshed
+ *   from the repository so updated lessons, cover images and metadata reach
+ *   production on redeploy. Admin-only fields such as status, author and
+ *   analytics are preserved.
  * - `force` clears the article collection first — only use it on a database
  *   whose content you are willing to lose.
  */
@@ -85,16 +87,11 @@ export async function seedDatabase({ force = false } = {}) {
   }
 
   let created = 0;
+  let updated = 0;
   let skipped = 0;
   let missingFiles = 0;
 
   for (const definition of ARTICLES) {
-    const alreadyThere = await Article.findOne({ slug: definition.slug }).select("_id");
-    if (alreadyThere) {
-      skipped += 1;
-      continue;
-    }
-
     const category = categories.get(definition.categorySlug);
     if (!category) continue;
 
@@ -107,6 +104,26 @@ export async function seedDatabase({ force = false } = {}) {
 
     const body = fs.readFileSync(filePath, "utf8");
     const { file, categorySlug, ...fields } = definition;
+    const tags = (definition.tags || []).map((tag) => tag.toLowerCase());
+    const publishedAt = new Date(definition.publishedAt);
+    const alreadyThere = await Article.findOne({ slug: definition.slug }).select("_id status");
+
+    if (alreadyThere) {
+      await Article.updateOne(
+        { _id: alreadyThere._id },
+        {
+          $set: {
+            ...fields,
+            content: body,
+            category: category._id,
+            tags,
+            publishedAt,
+          },
+        },
+      );
+      updated += 1;
+      continue;
+    }
 
     await Article.create({
       ...fields,
@@ -114,20 +131,21 @@ export async function seedDatabase({ force = false } = {}) {
       category: category._id,
       author: admin._id,
       status: "published",
-      tags: (definition.tags || []).map((tag) => tag.toLowerCase()),
-      publishedAt: new Date(definition.publishedAt),
+      tags,
+      publishedAt,
     });
 
     created += 1;
   }
 
   return {
-    seeded: created > 0,
+    seeded: created > 0 || updated > 0,
     articles: created,
+    updated,
     skipped,
     missingFiles,
     existing,
-    reason: created === 0 ? "catalogue already present" : undefined,
+    reason: created === 0 && updated === 0 ? "catalogue already up to date" : undefined,
   };
 }
 
@@ -139,7 +157,7 @@ if (isDirectRun) {
   console.log(`[seed] connected (${connection.mode})`);
   const result = await seedDatabase({ force });
   console.log(
-    `[seed] ${result.articles} inserted · ${result.skipped} already present${
+    `[seed] ${result.articles} inserted · ${result.updated} refreshed${
       result.missingFiles ? ` · ${result.missingFiles} missing files` : ""
     }`,
   );

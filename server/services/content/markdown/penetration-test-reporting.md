@@ -1,4 +1,19 @@
-## The report is the product
+## Know — Foundations and terminology
+
+A penetration test report is the main deliverable of an engagement. It communicates what was tested, what was found, how serious each finding is, how to reproduce it and how to fix it. It serves two audiences: executives who need risk and priorities, and engineers who need precise technical details. A good report is accurate, clear, reproducible and free of unsupported claims.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Executive summary** | A short, non-technical overview of the engagement, key risks and priorities. |
+| **Finding** | A documented vulnerability with title, severity, affected asset, description, evidence, impact, reproduction and remediation. |
+| **Scope and approach** | A description of what was tested, when, with which accounts and any limitations. |
+| **CVSS** | A severity scoring system; useful for consistency but not a replacement for business impact. |
+| **Remediation** | Specific advice that addresses the root cause, with references where useful. |
+| **Retest** | A follow-up check after fixes to confirm the issue is resolved. |
+
+### The report is the product
 
 A penetration test is judged by its report. Findings that are not reproducible,
 impact that is not explained, and remediation that is not actionable all reduce the
@@ -6,7 +21,7 @@ value of the work — regardless of how good the testing was.
 
 The penetration test report is the final deliverable of a security assessment. It is what the client actually pays for — not the testing itself, but the documentation of what was found, what it means, and how to fix it. A well-written report can make the difference between a successful engagement and one where the findings are ignored.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you will be able to:
 
@@ -16,7 +31,7 @@ By the end of this tutorial you will be able to:
 - Apply CVSS consistently and explain adjustments.
 - Understand the importance of clear, actionable reporting.
 
-## Prerequisites
+### Prerequisites
 
 - **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - **HTTP fundamentals:** Complete "HTTP fundamentals for testers" or "HTTP request/response analysis".
@@ -24,7 +39,41 @@ By the end of this tutorial you will be able to:
 - A report template.
 - The engagement scope document.
 
-## What is a penetration test report?
+### Executive summary
+
+Answer three questions in plain language:
+
+1. How exposed is the organisation today?
+2. What are the two or three issues that matter most?
+3. What should be done first?
+
+Avoid: vulnerability names without context, severity counts without meaning, and
+"the application is insecure".
+
+```text
+Two issues require action before the next release. An authorisation flaw allows
+any signed-in customer to read other customers' invoices, and an outdated library
+allows remote code execution on the public API host. Both are remediable within
+the current sprint; the remaining findings are configuration hardening.
+```
+
+## Understand — How it works under the hood
+
+Reports are read in layers. An executive reads the summary and severity chart; a manager reads findings and remediation plans; an engineer reads reproduction steps and evidence. Structure should support all three. Each finding is an argument: here is the state, here is the action, here is the result, here is why it matters. Severity must match evidence and preconditions. Limitations and negative results build trust because they show what the test did not cover.
+
+### How it works, step by step
+
+1. **Capture as you test.** Write finding notes and evidence immediately after confirmation.
+2. **Structure findings.** Use a consistent template with severity, affected asset, description, impact, reproduction and fix.
+3. **Assess and rate.** Apply CVSS plus business context; justify the rating.
+4. **Write the narrative.** Draft the executive summary, scope, approach, limitations and conclusion.
+5. **Quality review.** Check redaction, reproducibility, grammar and consistency before delivery.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### What is a penetration test report?
 
 A penetration test report is a document that summarizes the security assessment, describes the vulnerabilities found, explains their impact, and provides recommendations for remediation. It is the primary output of a penetration test.
 
@@ -47,7 +96,7 @@ A penetration test report is a document that summarizes the security assessment,
 - They are typically confidential documents for the client only.
 - Bug bounty reports are shorter and focused on a single finding.
 
-## Structure
+### Structure
 
 ```text
 1. Cover                  — client, dates, classification
@@ -59,25 +108,7 @@ A penetration test report is a document that summarizes the security assessment,
 7. Appendices             — tooling, coverage matrix, evidence index
 ```
 
-## Executive summary
-
-Answer three questions in plain language:
-
-1. How exposed is the organisation today?
-2. What are the two or three issues that matter most?
-3. What should be done first?
-
-Avoid: vulnerability names without context, severity counts without meaning, and
-"the application is insecure".
-
-```text
-Two issues require action before the next release. An authorisation flaw allows
-any signed-in customer to read other customers' invoices, and an outdated library
-allows remote code execution on the public API host. Both are remediable within
-the current sprint; the remaining findings are configuration hardening.
-```
-
-## Scope and approach
+### Scope and approach
 
 State clearly:
 
@@ -90,7 +121,7 @@ State clearly:
 Limitations protect both parties. They also explain why a later finding is not a
 missed one.
 
-## Finding template
+### Finding template
 
 ```markdown
 ## F-02 — Horizontal privilege escalation on invoice downloads
@@ -129,7 +160,7 @@ non-owned objects, and add an authorisation test to the endpoint's suite.
 - WSTG-ATHZ-02
 ```
 
-## Severity and CVSS
+### Severity and CVSS
 
 | Step | Guidance |
 | --- | --- |
@@ -141,7 +172,7 @@ non-owned objects, and add an authorisation test to the endpoint's suite.
 Do not inflate. A report where everything is critical is a report nobody reads
 carefully.
 
-## Remediation roadmap
+### Remediation roadmap
 
 Group actions by effort and risk:
 
@@ -154,7 +185,7 @@ Group actions by effort and risk:
 
 Engineers can act on this table. "Fix all findings" cannot be scheduled.
 
-## Writing style
+### Writing style
 
 - Past tense for what was observed, imperative for what to do.
 - One idea per paragraph.
@@ -162,7 +193,7 @@ Engineers can act on this table. "Fix all findings" cannot be scheduled.
 - Define acronyms on first use.
 - Keep sentences under 25 words where possible.
 
-## Quality review
+### Quality review
 
 Before delivery:
 
@@ -172,7 +203,17 @@ Before delivery:
 4. Confirm scope statements match the signed document.
 5. Have a second person read the executive summary.
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Experienced consultants write for action. They group related findings, avoid padding the report with low-value noise and explain chains clearly. They include positive observations and coverage gaps. They tailor remediation to the client's stack and priorities, distinguishing quick mitigations from long-term fixes. They present findings to both technical and non-technical stakeholders, answer questions and support retesting. They keep a master copy and delivered redacted version, because real client evidence must be handled carefully.
+
+### Report quality rules
+
+- Use a consistent finding template and redact real customer data.
+- Tie every severity rating to impact and preconditions, not to a scanner score alone.
+- Include scope, limitations and negative results so readers know what was not tested.
+
+### Common mistakes
 
 - Reporting scanner output without manual verification.
 - Missing reproduction steps.
@@ -180,7 +221,7 @@ Before delivery:
 - No limitations section.
 - Evidence that includes real customer data.
 
-## Toolbox
+### Toolbox
 
 | Purpose | Tool |
 | --- | --- |
@@ -189,7 +230,7 @@ Before delivery:
 | Evidence | Burp exports, redaction tool |
 | Diagrams | draw.io |
 
-## Practice lab
+### Practice lab
 
 1. Write two findings using the template.
 2. Score each with CVSS and justify one adjustment.
@@ -197,7 +238,7 @@ Before delivery:
 4. Build a three-priority remediation roadmap.
 5. Have a peer reproduce one finding from your write-up alone.
 
-## Further reading
+### Further reading
 
 - PTES — reporting guidance.
 - OWASP WSTG — reporting.

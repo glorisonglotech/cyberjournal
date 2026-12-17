@@ -1,4 +1,19 @@
-## Recon is inventory work
+## Know — Foundations and terminology
+
+Reconnaissance is the work of turning a domain name into an organised inventory of assets. That inventory includes DNS records, subdomains, IP ranges, technologies, login portals, API hosts and cloud storage. Passive recon uses public data and sends little or no traffic to the target. Active recon resolves and contacts the target directly. Good recon produces structured data, not a folder of unrelated screenshots.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Passive recon** | Collecting public information without directly touching target systems, such as certificate transparency logs. |
+| **Active recon** | Sending traffic to target systems, such as DNS resolution, HTTP requests or port checks. |
+| **Subdomain** | A host under the main domain, such as api.example.com; often a separate service with its own flaws. |
+| **DNS record** | A data entry such as A (IPv4), AAAA (IPv6), CNAME (alias), MX (mail) or TXT (verification). |
+| **ASN** | Autonomous System Number identifying a network; ASN and CIDR data map an organisation's IP space. |
+| **Asset inventory** | A deduplicated table of hosts, addresses, technologies, owners and scan status. |
+
+### Recon is inventory work
 
 Reconnaissance has one deliverable: a list of assets you understand well enough
 to test. Screenshots are not an inventory. A folder of tool output is not an
@@ -7,7 +22,7 @@ every entry.
 
 Reconnaissance (often shortened to "recon") is the process of gathering information about a target before testing it. Think of it as gathering intelligence before an operation. You would not attack a target without knowing what you are dealing with — the same applies to security testing.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you will be able to:
 
@@ -17,7 +32,7 @@ By the end of this tutorial you will be able to:
 - Recognise when a discovered host is out of scope.
 - Build a systematic approach to gathering information.
 
-## Prerequisites
+### Prerequisites
 
 - **Networking basics:** Complete "Networking basics for security" to understand DNS and IP addresses.
 - **Terminal basics:** Complete "Terminal basics for beginners" to be comfortable with the command line.
@@ -26,7 +41,23 @@ By the end of this tutorial you will be able to:
 - subfinder and amass installed.
 - A notes file per target.
 
-## What is reconnaissance?
+## Understand — How it works under the hood
+
+Every online service leaves traces. A TLS certificate records hostnames in certificate transparency logs. DNS can reveal mail providers, cloud services and verification tokens. HTTP responses show server headers, frameworks and cookies. These traces connect because infrastructure reuses domains, IP ranges and certificates. Passive collection is low risk and broad; active collection confirms which assets are live and what they run. The key skill is joining the data: a passive subdomain becomes an IP, the IP hosts several names, one name exposes a staging app. Scope rules decide which of these you may touch.
+
+### How it works, step by step
+
+1. **Seed the inventory.** Start with root domains and organisation details from the programme scope.
+2. **Collect passively.** Query certificate transparency, passive DNS, WHOIS and search engines.
+3. **Resolve and confirm.** Use dnsx or dig to find which hostnames currently resolve and to where.
+4. **Probe lightly.** Request HTTP titles and technologies only on in-scope hosts at a polite rate.
+5. **Normalise and review.** Deduplicate, tag ownership and flag interesting services for manual review.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### What is reconnaissance?
 
 Reconnaissance is the information-gathering phase of security testing. Before you can find vulnerabilities, you need to know what exists. Recon helps you discover:
 - Domain names and subdomains
@@ -49,12 +80,12 @@ Reconnaissance is the information-gathering phase of security testing. Before yo
 - Start with passive reconnaissance — it is safe, fast and often sufficient.
 - Use active reconnaissance only when passive sources are exhausted and the programme allows it.
 
-## Passive first
+### Passive first
 
 Passive sources never send traffic to the target. They are safe, fast, and often
 reveal more than brute force.
 
-### Certificate transparency
+#### Certificate transparency
 
 Every publicly trusted certificate is logged. Certificate transparency logs
 therefore leak hostnames that were never linked anywhere.
@@ -68,7 +99,7 @@ curl -s "https://crt.sh/?q=%25.example.com&output=json" \
   | sort -u > ct-hosts.txt
 ```
 
-### Passive DNS and subdomain sources
+#### Passive DNS and subdomain sources
 
 ```bash
 subfinder -d example.com -all -silent | sort -u > passive-hosts.txt
@@ -85,7 +116,7 @@ cat ct-hosts.txt passive-hosts.txt amass-passive.txt \
 wc -l hosts.txt
 ```
 
-### Ownership and hosting
+#### Ownership and hosting
 
 Before testing, know who runs the host. A CNAME to a SaaS provider usually means
 the programme does not own the infrastructure.
@@ -97,12 +128,12 @@ while read -r host; do
 done < hosts.txt
 ```
 
-## Active reconnaissance
+### Active reconnaissance
 
 Active means you send packets to the target. Check the programme's rules first;
 some allow it with rate limits, some require prior notice.
 
-### Resolve and probe
+#### Resolve and probe
 
 ```bash
 # Resolve only the hosts that still exist
@@ -116,7 +147,7 @@ httpx -l hosts.txt -silent -status-code -title -tech-detect -web-server \
 `httpx` output is the first real inventory. Read it rather than grepping it:
 a 403 with a login title is a different target from a 200 marketing page.
 
-### Technology fingerprinting
+#### Technology fingerprinting
 
 ```bash
 whatweb -i httpx.txt --log-brief=whatweb.txt
@@ -125,7 +156,7 @@ whatweb -i httpx.txt --log-brief=whatweb.txt
 Record the framework, the auth provider and the CDN. Framework choice predicts
 routing behaviour, error pages and default endpoints.
 
-## Turning output into an inventory
+### Turning output into an inventory
 
 Use a table with fixed columns so you can sort and filter:
 
@@ -138,7 +169,7 @@ Use a table with fixed columns so you can sort and filter:
 The "Notes" column is where recon becomes testing. "Old, likely forgotten" is a
 hypothesis. "Main app" is a place to spend time only after the edges are covered.
 
-## Prioritisation
+### Prioritisation
 
 Test in this order unless the programme says otherwise:
 
@@ -153,7 +184,7 @@ Test in this order unless the programme says otherwise:
 > header, a path from the sitemap, or the same host over HTTP. Access control at
 > the edge is often path-specific.
 
-## Scope discipline
+### Scope discipline
 
 Three checks before any active request:
 
@@ -164,7 +195,17 @@ Three checks before any active request:
 If any answer is unclear, ask. Recon generates enough leads that you never need
 to gamble on scope.
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Mature recon pipelines separate discovery, resolution and probing so each stage can be rerun. They keep timestamped raw output plus a clean CSV, and they respect rate limits. Analysts look for forgotten staging hosts, old API versions, expired certificates and third-party integrations. They use permutations to find names that passive sources miss. They also remember that not every asset is owned by the target: shared hosting and third-party SaaS need special care. Scope validation must happen before active probing, not after.
+
+### Defensive view of the same inventory
+
+- Keep an internal asset inventory and remove forgotten DNS records and old staging hosts.
+- Monitor certificate transparency for unexpected hostnames issued under your domains.
+- Require ownership verification before employees publish internal tools on public cloud services.
+
+### Common mistakes
 
 - Treating a wildcard as blanket permission.
 - Testing a host that resolves to a shared SaaS tenant.
@@ -172,7 +213,7 @@ to gamble on scope.
 - Running brute force before passive sources are exhausted.
 - Forgetting to re-run recon monthly; new certificates appear constantly.
 
-## Toolbox
+### Toolbox
 
 | Task | Tool |
 | --- | --- |
@@ -183,7 +224,7 @@ to gamble on scope.
 | Fingerprinting | whatweb, wappalyzer |
 | Screenshots | aquatone, gowitness |
 
-## Practice lab
+### Practice lab
 
 1. Pick a domain you own or a programme that permits passive recon.
 2. Collect hosts from certificate transparency and two passive sources.
@@ -191,7 +232,7 @@ to gamble on scope.
 4. Mark each host in scope or out of scope with a one-line justification.
 5. Choose the three hosts you would test first and write a hypothesis for each.
 
-## Further reading
+### Further reading
 
 - OWASP WSTG — Information Gathering section.
 - Project Discovery documentation for subfinder, dnsx and httpx.

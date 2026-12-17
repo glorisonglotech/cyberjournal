@@ -1,11 +1,26 @@
-## Scope is a legal document with a technical shape
+## Know — Foundations and terminology
+
+Scope is the part of a bounty policy or contract that says what you may test and how. It is both a legal boundary and a technical list. Reading it carefully prevents bans, legal problems and wasted work. Asset discovery expands a scope entry into concrete hosts and addresses while keeping proof of why each asset is allowed.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **In scope** | Assets and tests the programme explicitly permits. |
+| **Out of scope** | Assets, vulnerability classes or techniques the programme forbids. |
+| **Wildcard scope** | Permission covering all subdomains, usually written as *.example.com. |
+| **Third-party asset** | A service another company runs, such as a hosted status page or payment portal. |
+| **Provenance** | The record of how an asset was discovered and why it belongs in scope. |
+| **Rules of engagement** | Practical limits such as no automated scanners, no social engineering or no testing at certain hours. |
+
+### Scope is a legal document with a technical shape
 
 Programmes describe scope in prose, tables and wildcards. Your job is to convert
 that text into a machine-checkable list before any request leaves your machine.
 
 Scope is the legal boundary of what you are allowed to test. In bug bounty programs and penetration tests, the scope document defines which assets you can test, which techniques you can use, and what is off-limits. Understanding and respecting scope is critical — testing out of scope can get you banned or even face legal consequences.
 
-## Learning objectives
+### Learning objectives
 
 By the end of this tutorial you will be able to:
 
@@ -15,7 +30,7 @@ By the end of this tutorial you will be able to:
 - Maintain evidence that every tested asset was in scope.
 - Understand the legal and ethical importance of scope.
 
-## Prerequisites
+### Prerequisites
 
 - **Web basics:** Complete "Web basics for beginners" to understand HTTP, URLs and client-server communication.
 - **Networking basics:** Complete "Networking basics for security" to understand DNS and IP addresses.
@@ -24,7 +39,23 @@ By the end of this tutorial you will be able to:
 - A spreadsheet or a plain-text scope file.
 - Basic DNS understanding: A, CNAME, NS records.
 
-## What is scope?
+## Understand — How it works under the hood
+
+Policy text mixes human and machine rules. A wildcard covers subdomains, not the parent company's other businesses or a SaaS vendor. Some programmes list specific hosts and exclude others. Ownership can be shared: a host may resolve to a cloud IP used by many customers. The safe method is to build an allow-list first, attach a source to every item, and test each asset against the written rule. Scope also limits behaviour: a permitted host does not permit denial of service, spam or accessing other users' real data.
+
+### How it works, step by step
+
+1. **Extract the scope.** Copy every allowed domain, wildcard, mobile app and excluded asset into a table.
+2. **Attach sources.** For each asset, record where it came from and the policy line that permits it.
+3. **Verify ownership.** Use DNS, HTTP content and certificates to confirm the asset belongs to the target.
+4. **Classify risk.** Mark shared hosting, third parties and sensitive systems for extra caution.
+5. **Test only allow-listed assets.** Recheck the table before every active phase.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### What is scope?
 
 Scope is the set of assets and techniques you are authorised to test. It is typically defined in a program's policy document and includes:
 
@@ -52,7 +83,7 @@ Scope is the set of assets and techniques you are authorised to test. It is typi
 - **Path scope:** `api.example.com/v1` — only that specific path
 - **IP scope:** Specific IP addresses or ranges
 
-## Reading the scope text
+### Reading the scope text
 
 Typical wording hides three different permissions:
 
@@ -74,7 +105,7 @@ Three questions to answer:
 When in doubt, ask. A written answer from the programme is the best evidence you
 will ever have.
 
-## Build an enforceable allow-list
+### Build an enforceable allow-list
 
 ```text
 # scope.txt — one exact host per line, comments allowed
@@ -92,7 +123,7 @@ grep -E '^(app|api)\.example\.com$|^[a-z0-9-]+\.eu\.example\.com$' hosts.txt > i
 The important habit: **discovered is not in scope**. Enumeration produces
 candidates; scope decides which ones you may touch.
 
-## Verify ownership before testing
+### Verify ownership before testing
 
 A CNAME is the fastest ownership check.
 
@@ -115,7 +146,7 @@ Common CNAME targets that usually mean "not yours to test":
 A hostname on the programme's domain can still be a vendor's system. Ask before
 testing.
 
-## Asset categories worth enumerating
+### Asset categories worth enumerating
 
 | Category | Examples | Why it matters |
 | --- | --- | --- |
@@ -126,7 +157,7 @@ testing.
 | Deprecated | `old`, `legacy`, `v1` | Unpatched code with current data |
 | Mobile backends | `m`, `mobile-api` | Version drift from the web app |
 
-## Expanding a wildcard safely
+### Expanding a wildcard safely
 
 Permutation and brute force are the usual expansion methods, but scope discipline
 matters more than technique:
@@ -145,7 +176,7 @@ grep -E '(^|\.)example\.com$' resolved.txt > resolved-in-scope.txt
 If a resolved host is not covered by the scope text, drop it. Do not "test it
 gently" — that is still testing.
 
-## Keep provenance
+### Keep provenance
 
 For every asset in your inventory, store:
 
@@ -157,7 +188,17 @@ For every asset in your inventory, store:
 This is what turns an incident question ("why did you request that host?") into a
 one-line answer.
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Professionals treat scope as code. They keep a scopes.txt or YAML allow-list and pass it to tools so out-of-scope hosts are filtered automatically. They re-read the policy when changes are announced, because scope can shrink. They separate discovery from testing so no accidental scan touches a forbidden asset. They document decisions in the report, especially when ownership is ambiguous, and ask the programme before testing something borderline. That discipline protects both the researcher and the company.
+
+### Researcher safety rules
+
+- Never test an asset that is not clearly in scope; ask first when unsure.
+- Use an allow-list file in every scanner and logger to avoid accidents.
+- Stop immediately if you encounter another customer's or employee's real data.
+
+### Common mistakes
 
 - Treating `*.example.com` as permission for every hosting provider under it.
 - Forgetting that a path-scoped asset limits which paths you may test.
@@ -165,7 +206,7 @@ one-line answer.
 - Losing the scope file between sessions and guessing later.
 - Testing through a third-party proxy or CDN cache without checking the policy.
 
-## Toolbox
+### Toolbox
 
 | Task | Tool |
 | --- | --- |
@@ -174,7 +215,7 @@ one-line answer.
 | Scope filtering | grep, awk, small scripts |
 | Inventory | spreadsheet or Markdown table |
 
-## Practice lab
+### Practice lab
 
 1. Take a real programme's scope text and convert it to `scope.txt`.
 2. Enumerate hosts, then filter them against your allow-list.
@@ -182,7 +223,7 @@ one-line answer.
 4. Write the scope clause that justifies each remaining asset.
 5. Explain, in two sentences, why one excluded host is excluded.
 
-## Further reading
+### Further reading
 
 - HackerOne — programme policy and scope guidance.
 - OWASP WSTG — Information gathering.

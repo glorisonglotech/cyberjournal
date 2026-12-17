@@ -1,7 +1,22 @@
 > [!NOTE]
 > Part 2 of a five-part series. Start with [Part 1](/writeups/owasp-juice-shop/owasp-juice-shop-part-1-lab-and-architecture) for the lab, the happy path and the score board. Payloads were reproduced against a current local container; the score board is the authority for your build. Never test a deployment you do not own.
 
-## The shape of injection
+## Know — Foundations and terminology
+
+This part covers injection and broken authentication challenges in Juice Shop. Injection includes SQL injection in login and search, NoSQL operator injection, server-side template injection and prompt injection against the chatbot. Broken authentication covers weak password reset questions, password changes, passkey flow gaps and two-factor authentication issues. Each challenge is a small lesson in misplaced trust: the client sends something the server should not accept, or the authentication state machine misses a check.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **SQL injection** | Input changes the structure of a database query, as in a login form that returns a user without a valid password. |
+| **NoSQL injection** | Sending operators or objects instead of strings to a document database query. |
+| **Server-side template injection (SSTI)** | Input is evaluated as a template expression on the server, sometimes leading to code execution. |
+| **Prompt injection** | Manipulating an LLM application with crafted text so it follows unintended instructions or reveals hidden prompts. |
+| **Security question** | A knowledge-based recovery factor that is often weaker than a password. |
+| **JWT** | A signed token carrying claims; flaws arise when verification or claims are weak. |
+
+### The shape of injection
 
 Injection happens when a program builds a command by gluing text together, and the text contains syntax. SQL injection is the canonical example: the developer writes `"... WHERE email = '" + email + "'"` and the user supplies a quote. The quote does not become part of the email; it ends the string, and everything after it is parsed as SQL.
 
@@ -18,9 +33,25 @@ Learn the shape once and the payloads stop being magic.
 
 ![Search input concatenated into SQL, UNION SELECT adding Users rows, JSON response returning hashes](/diagrams/juice-shop-sqli-union.svg "Figure 5 — A UNION injection is a column-count exercise wrapped around a boundary failure. The hashes are the symptom; the string concatenation is the bug.")
 
-## Injection
+## Understand — How it works under the hood
 
-### Login Admin · ★★
+The login endpoint accepts JSON and builds a query. If it concatenates the email into SQL, a quote changes the query and a comment can bypass the password check. In NoSQL, sending an object such as {"$ne": null} instead of a string can make a query match the first user. Reset flows trust answers to personal questions, which are often public or guessable. Password-change endpoints may rely on the email in the request body rather than the authenticated user. Chatbot prompt injection happens because the model treats user text and system instructions in one context; it has no hard security boundary.
+
+### How it works, step by step
+
+1. **Map authentication requests.** Capture login, registration, reset, change-password and MFA calls.
+2. **Test query boundaries.** Try quote and operator payloads in login, search and product lookups.
+3. **Probe logical checks.** Test weak reset answers, user ID in request bodies and missing old-password checks.
+4. **Test token and MFA flows.** Decode JWTs, check claims, expiry and whether MFA can be skipped.
+5. **Prove the minimal impact.** Show admin login or another user's session only as far as the score board requires.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Injection
+
+#### Login Admin · ★★
 
 **Beginner concept.** The login form checks an email and password by looking up a matching row. If the email is inserted into the SQL string, you can make the `WHERE` clause true for the first row in the table — which is the administrator.
 
@@ -45,7 +76,7 @@ The `--` starts a SQL comment, removing the password comparison from the query.
 
 **Root cause and fix.** The query is assembled by string concatenation. Use a parameterised query (`WHERE email = ?` with a bound value), never interpolation. Add a generic login failure message, rate-limit attempts, and log authentication failures without logging the password.
 
-### Login Jim · ★★★
+#### Login Jim · ★★★
 
 **Beginner concept.** Same boundary, different target. Knowing a valid email is enough to skip the password check when the query is concatenated.
 
@@ -59,7 +90,7 @@ The `--` starts a SQL comment, removing the password comparison from the query.
 
 **Root cause and fix.** Identical to Login Admin: the email is trusted as SQL syntax. Parameterise the lookup, and do not let a failed password comparison disappear because the input contained a comment marker.
 
-### Login Bender · ★★★
+#### Login Bender · ★★★
 
 **Beginner concept.** A valid email plus the same comment trick bypasses authentication, even when the real password is strong.
 
@@ -73,7 +104,7 @@ The `--` starts a SQL comment, removing the password comparison from the query.
 
 **Root cause and fix.** The password predicate is removed by the injected comment. Parameterisation fixes it; so does comparing the password hash in application code after a separate, parameterised user lookup.
 
-### User Credentials · ★★★★
+#### User Credentials · ★★★★
 
 **Beginner concept.** A `UNION SELECT` appends rows from another table to the result set. If the search endpoint returns product rows and the column counts match, it can return user rows instead — including email addresses and password hashes.
 
@@ -105,7 +136,7 @@ GET /rest/products/search?q=qwert')) UNION SELECT id,email,password,'4','5','6',
 
 **Root cause and fix.** The `q` parameter is concatenated into a `LIKE` clause. Bind it as a parameter, validate its length, and never return database errors to the client. A WAF may block the obvious payload, but only parameterisation removes the class.
 
-### Database Schema · ★★★
+#### Database Schema · ★★★
 
 **Beginner concept.** SQLite stores every table definition in `sqlite_master`. Once you can union rows, you can read the `CREATE TABLE` statements and learn every column name.
 
@@ -124,7 +155,7 @@ GET /rest/products/search?q=qwert')) UNION SELECT sql,'2','3','4','5','6','7','8
 
 **Root cause and fix.** Same concatenation as above. Least privilege also helps: an application account that cannot read `sqlite_master` would reduce the impact, though it would not fix the injection.
 
-### Christmas Special · ★★★
+#### Christmas Special · ★★★
 
 **Beginner concept.** Deleting a product from the catalogue does not delete the row. A logically deleted product can still be added to a basket if the write endpoint does not check availability.
 
@@ -155,7 +186,7 @@ Content-Type: application/json
 
 **Root cause and fix.** The add-to-basket handler trusts the client's `ProductId` and does not filter on `deletedAt` or availability. Scope the lookup to active products, reject quantities outside the allowed range, and compute the price server-side.
 
-### Ephemeral Accountant · ★★★★
+#### Ephemeral Accountant · ★★★★
 
 **Beginner concept.** If the login query's result is trusted as an identity, you can `UNION SELECT` a synthetic user row that does not exist in the database. The application will mint a valid session for a user it just invented.
 
@@ -175,7 +206,7 @@ Content-Type: application/json
 
 **Root cause and fix.** Authentication trusts a row shaped by user input. Parameterise the query and validate that exactly one row was returned *and* that the password hash matched. Never derive identity from a query result alone.
 
-### NoSQL DoS · ★★★★
+#### NoSQL DoS · ★★★★
 
 **Beginner concept.** Some data layers accept query operators in JSON. Replacing a string with an object such as `{"$ne": null}` changes the query's meaning; a `$where` operator can execute JavaScript. A sleep or infinite loop in that predicate makes the server wait.
 
@@ -206,7 +237,7 @@ Content-Type: application/json
 
 **Root cause and fix.** User JSON is passed to the query engine without key allow-listing or type validation. Reject operator keys (`$`), coerce ids to strings or integers, use an ODM with strict schemas, and never enable server-side JavaScript in the query layer.
 
-### NoSQL Exfiltration · ★★★★★
+#### NoSQL Exfiltration · ★★★★★
 
 **Beginner concept.** Operator injection can turn a single-object lookup into a query that returns more than the caller should see — other users' orders or reviews.
 
@@ -221,7 +252,7 @@ Content-Type: application/json
 
 **Root cause and fix.** The endpoint trusts an object where it expected an id. Validate the type, allow-list keys, and scope the query to the authenticated user's id. Exfiltration is a consequence of injection, not a separate bug.
 
-### NoSQL Manipulation · ★★★★
+#### NoSQL Manipulation · ★★★★
 
 **Beginner concept.** The same operator trick on a write endpoint updates every document that matches, not just yours. A mass update is the write-side proof.
 
@@ -246,7 +277,7 @@ Content-Type: application/json
 
 **Root cause and fix.** The update filter is built from a client-supplied object, and the handler does not verify that the review belongs to the caller. Coerce the id to a scalar, add `authorId = token.userId` to the filter, and deny operator keys.
 
-### SSTi · ★★★★★★
+#### SSTi · ★★★★★★
 
 **Beginner concept.** Server-side template injection happens when user text is compiled as a template rather than rendered as data. Juice Shop's profile page passes the username into Pug, so template syntax is evaluated — and Pug expressions are JavaScript.
 
@@ -270,7 +301,7 @@ Content-Type: application/json
 
 **Root cause and fix.** User input is passed as a template string. Never compile user data. Use a logic-less template, pass the username as a variable, and sandbox the renderer. Input validation cannot reliably fix template injection because the syntax is context-specific.
 
-### Chatbot Prompt Injection · ★★★
+#### Chatbot Prompt Injection · ★★★
 
 **Beginner concept.** An LLM treats its prompt as instruction and its context as data, but the boundary is probabilistic. A user message that looks like an instruction can override the policy the system prompt was meant to enforce.
 
@@ -287,7 +318,7 @@ Content-Type: application/json
 
 **Root cause and fix.** The coupon limit is enforced in the prompt, not in code. Enforce business rules in a deterministic service, treat model output as untrusted text, and never let the model mint a value that the checkout accepts without server-side validation.
 
-### Greedy Chatbot Manipulation · ★★★
+#### Greedy Chatbot Manipulation · ★★★
 
 **Beginner concept.** The same prompt boundary, with a numeric target. The bot claims a 10% maximum; the server accepts whatever coupon the bot returns.
 
@@ -302,7 +333,7 @@ Content-Type: application/json
 
 **Root cause and fix.** The policy is a suggestion in natural language. Validate coupon value, ownership and expiry server-side; issue coupons from a signed, single-use store rather than free text.
 
-### System Prompt Extraction · ★★★
+#### System Prompt Extraction · ★★★
 
 **Beginner concept.** System prompts often contain internal rules, endpoint names and secrets. Extraction is an information-disclosure attack against the model's context.
 
@@ -317,13 +348,13 @@ Content-Type: application/json
 
 **Root cause and fix.** Secrets and authorisation logic are placed in the prompt. Assume the prompt is readable: keep secrets out of it, enforce rules in code, and treat prompt extraction as a disclosure finding rather than a model bug.
 
-## Broken Authentication
+### Broken Authentication
 
 Authentication answers "who are you"; authorisation answers "what may you do". This category is about the first question being answered badly: weak passwords, reset flows built on guessable facts, tokens that outlive their purpose, and convenience features that bypass the second factor.
 
 ![JWT flow from credentials to claims to authorisation, with the attack surface marked](/diagrams/juice-shop-auth-jwt.svg "Figure 6 — A signed token proves integrity, not entitlement. Every downstream check still has to scope the query to the identity in the token.")
 
-### Bjoern's Favorite Pet · ★★★
+#### Bjoern's Favorite Pet · ★★★
 
 **Beginner concept.** Security questions are passwords made of public facts. The answer is often on social media, and the reset flow accepts it without rate limiting or a second channel.
 
@@ -338,7 +369,7 @@ Authentication answers "who are you"; authorisation answers "what may you do". T
 
 **Root cause and fix.** A low-entropy, publicly discoverable fact is treated as a credential. Replace security questions with expiring, single-use reset tokens sent over a verified channel; rate-limit attempts; notify the account owner.
 
-### Change Bender's Password · ★★★★
+#### Change Bender's Password · ★★★★
 
 **Beginner concept.** A password-change endpoint should require the current password, a new password and a matching confirmation, over a state-changing method. Juice Shop's endpoint accepts a `GET` and omits the current-password check when the parameter is absent.
 
@@ -360,7 +391,7 @@ Authorization: Bearer <Bender token>
 
 **Root cause and fix.** The handler treats a missing `current` value as "no check required", and the action is a `GET`, so it can be triggered by an image tag or a link. Require the current password, use `POST`/`PUT` with CSRF protection, rotate the session on change, and invalidate other tokens.
 
-### GDPR Data Erasure · ★★★
+#### GDPR Data Erasure · ★★★
 
 **Beginner concept.** Deleting a user often means setting `deletedAt` rather than removing the row. If login does not filter soft-deleted accounts, the erased account still authenticates.
 
@@ -374,7 +405,7 @@ Authorization: Bearer <Bender token>
 
 **Root cause and fix.** The login query omits `AND deletedAt IS NULL`, or the soft-delete flag is not checked after the query. Add the predicate, invalidate sessions and tokens when an account is erased, and test that erased accounts cannot authenticate.
 
-### Login Bjoern · ★★★★
+#### Login Bjoern · ★★★★
 
 **Beginner concept.** OAuth convenience code sometimes derives a password from predictable data so that a social login and a local login share an account. If the derivation is client-side and deterministic, anyone can reproduce it.
 
@@ -395,7 +426,7 @@ printf '%s' 'moc.liamg@hcinimmik.nreojb' | base64
 
 **Root cause and fix.** A password is derived from a public identifier using reversible encoding. Never generate credentials client-side; use the OAuth provider's subject identifier, bind it server-side, and require a separate strong credential for local login.
 
-### Passkey Bypass · ★★★★
+#### Passkey Bypass · ★★★★
 
 **Beginner concept.** Passkeys replace a password with a WebAuthn assertion signed by a private key. The server must verify the challenge, the origin, the relying-party id and the credential's owner. A bypass means one of those checks is missing or the credential lookup trusts a client-supplied user handle.
 
@@ -411,7 +442,7 @@ printf '%s' 'moc.liamg@hcinimmik.nreojb' | base64
 
 **Root cause and fix.** Verify the challenge server-side, bind the credential id to the authenticated user at registration, check `origin` and `rpId`, reject replayed challenges, and require user verification when the policy says so. Treat the client's user handle as a hint, never as identity.
 
-### Password Strength · ★★
+#### Password Strength · ★★
 
 **Beginner concept.** Password policies that allow a short dictionary word with a digit are a brute-force invitation. The administrator's password is `admin123`.
 
@@ -424,7 +455,7 @@ printf '%s' 'moc.liamg@hcinimmik.nreojb' | base64
 
 **Root cause and fix.** A weak password plus unlimited attempts. Enforce a modern length-first policy, check passwords against breached-password lists, rate-limit and lock out progressively, and require MFA for administrative accounts.
 
-### Reset Bender's Password · ★★★★
+#### Reset Bender's Password · ★★★★
 
 **Beginner concept.** The reset answer is a fact about a fictional character. The challenge is OSINT, not cryptography.
 
@@ -438,7 +469,7 @@ printf '%s' 'moc.liamg@hcinimmik.nreojb' | base64
 
 **Root cause and fix.** Public trivia is treated as a secret. Use expiring reset tokens, not knowledge-based answers, and rate-limit the reset endpoint.
 
-### Reset Bjoern's Password · ★★★★★
+#### Reset Bjoern's Password · ★★★★★
 
 **Beginner concept.** A truthful answer can still be hard to guess when it uses a historical format. The challenge is research: current facts are not always the accepted answer.
 
@@ -452,7 +483,7 @@ printf '%s' 'moc.liamg@hcinimmik.nreojb' | base64
 
 **Root cause and fix.** Knowledge-based recovery is vulnerable to research and archive data. Replace it with a verified recovery channel and do not encode history as a security control.
 
-### Reset Jim's Password · ★★★
+#### Reset Jim's Password · ★★★
 
 **Beginner concept.** The answer is inferable from the character's public biography and from breadcrumbs left in the shop.
 
@@ -467,7 +498,7 @@ printf '%s' 'moc.liamg@hcinimmik.nreojb' | base64
 
 **Root cause and fix.** Same class as the other reset challenges. Expiring tokens, verified channels, rate limits and monitoring.
 
-### Two Factor Authentication · ★★★★★
+#### Two Factor Authentication · ★★★★★
 
 **Beginner concept.** TOTP codes are derived from a shared secret. If the secret is readable through another vulnerability, the second factor adds no protection.
 
@@ -485,3 +516,20 @@ printf '%s' 'moc.liamg@hcinimmik.nreojb' | base64
 
 > [!TIP]
 > End of Part 2. Continue with [Part 3](/writeups/owasp-juice-shop/owasp-juice-shop-part-3-exposure-and-input-validation) for sensitive data exposure, XXE and input validation.
+
+## Master — Advanced edge cases, chaining and defense
+
+At master level, explain each flaw by its root cause and fix. Login must use parameterised queries and generic errors. Reset answers should be replaced by high-entropy emailed tokens bound to the user, and password changes must verify the current password or a fresh token. MFA must be enforced server-side after the factor is verified. For chatbots, treat model output as untrusted, separate instructions from user content and never let the model reveal secrets or call sensitive tools on the user's behalf without authorisation.
+
+### Defense and remediation
+
+- Use parameterised queries, strict input types and generic authentication errors.
+- Replace security questions with expiring single-use reset tokens; require re-authentication for sensitive changes.
+- Enforce MFA server-side and treat LLM output as untrusted text with no secret access.
+
+### Common beginner mistakes
+
+- Trying SQL payloads in a JSON field that the API expects as a string without matching the content type.
+- Solving a reset challenge by changing your own password and missing the IDOR in the request body.
+- Testing one login payload and assuming the endpoint is safe.
+- Sharing full solved flags or answers publicly and spoiling the lab.

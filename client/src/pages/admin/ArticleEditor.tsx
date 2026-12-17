@@ -16,7 +16,7 @@ const TYPES: Array<{ value: ArticleType; label: string }> = [
   { value: "article", label: "General Article" },
 ];
 
-const PLATFORMS = ["", "TryHackMe", "Hack The Box", "PicoCTF", "OverTheWire", "PortSwigger", "CTF"];
+const PLATFORMS = ["", "TryHackMe", "Hack The Box", "PicoCTF", "CyLab", "OverTheWire", "PortSwigger", "CTF"];
 const MACHINE_DIFFICULTY = ["", "Easy", "Medium", "Hard", "Insane"];
 const LEARNING_DIFFICULTY = ["", "Beginner", "Intermediate", "Advanced"];
 const SYSTEMS = ["", "Linux", "Windows", "macOS", "Android", "Web", "Network", "Cross-platform"];
@@ -730,7 +730,7 @@ export default function ArticleEditor() {
             <input
               value={form.coverImage}
               onChange={(event) => update("coverImage", event.target.value)}
-              placeholder="/covers/example.svg or https://…"
+              placeholder="/covers/example.jpg or https://…"
               aria-label="Cover image path"
               className={`${INPUT} mt-4`}
             />

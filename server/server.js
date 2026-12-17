@@ -122,11 +122,13 @@ async function start() {
 
   const count = await Article.countDocuments();
   if (count === 0 || process.env.NODE_ENV === "production") {
-    // In production this is incremental: existing slugs are kept and only
-    // newly added catalogue articles are inserted.
+    // In production this is incremental: new catalogue entries are inserted
+    // and existing ones are refreshed from the repository content.
     const result = await seedDatabase();
     if (result.seeded) {
-      console.log(`[seed] inserted ${result.articles} catalogue articles`);
+      console.log(
+        `[seed] inserted ${result.articles} · refreshed ${result.updated} catalogue articles`,
+      );
     }
   }
 

@@ -1,11 +1,26 @@
-## Python is the tester's glue
+## Know — Foundations and terminology
+
+Python is a readable general-purpose language with a large standard library and a mature HTTP library, requests. Security testers use it for the tasks that are too repetitive for hand work but too custom for an existing tool: checking many hosts, parsing API responses, comparing roles, fuzzing a parameter list and saving clean output. You do not need to be a software engineer, but you do need to handle errors, timeouts and rate limits.
+
+### Key terms
+
+| Term | What it means in plain English |
+| --- | --- |
+| **Standard library** | Modules shipped with Python, such as socket, json, argparse, csv and concurrent.futures. |
+| **requests** | A popular third-party library that makes HTTP requests easier than urllib. |
+| **Timeout** | A limit on how long a network call waits; every request should have one. |
+| **Exception** | Python's mechanism for errors; requests raises RequestException subclasses for network failures. |
+| **argparse** | The standard module for command-line options and help text. |
+| **Session** | A requests.Session reuses connections and cookies across requests. |
+
+### Python is the tester's glue
 
 You do not need to be a software engineer to use Python for security work. The
 standard library and `requests` cover most of what you automate: HTTP requests,
 port checks, fuzzing loops and parsing responses. This tutorial gets you from
 zero to a working port scanner and an API fuzzer.
 
-## Learning objectives
+### Learning objectives
 
 - Make HTTP requests with `requests`.
 - Scan ports with the `socket` module.
@@ -13,13 +28,29 @@ zero to a working port scanner and an API fuzzer.
 - Parse JSON responses and handle errors.
 - Structure a script with `argparse`.
 
-## Prerequisites
+### Prerequisites
 
 - Python 3.8+ installed.
 - `pip install requests` (or use the system package).
 - A lab target you are allowed to test.
 
-## Step 1 — Your first HTTP request
+## Understand — How it works under the hood
+
+A Python script runs top to bottom, defines functions and calls them under if __name__ == "__main__". requests.get builds an HTTP request, waits for the response and decodes headers and body; resp.status_code and resp.text expose the result. sockets connect_ex returns 0 when a TCP connection succeeds. Loops let you repeat a request with different values. A script becomes reliable when it catches network errors, stops after timeouts, limits concurrency, sleeps between requests and prints structured results to stdout or a file.
+
+### How it works, step by step
+
+1. **Send one request.** Use requests.get with a timeout and print status and a body prefix.
+2. **Parse the response.** Check Content-Type, then use resp.json() or resp.text safely.
+3. **Repeat with a loop.** Iterate over words, IDs or hosts and print only interesting differences.
+4. **Add arguments and errors.** Use argparse and catch requests.RequestException.
+5. **Control load and save output.** Use a Session, modest delays, concurrency limits and JSON/CSV output.
+
+## Practice — Step-by-step walkthrough
+
+> Work only in an authorised lab or within a written scope. Use test accounts and test data, keep the request rate low, and stop once you have enough evidence to prove the point.
+
+### Step 1 — Your first HTTP request
 
 ```python
 import requests
@@ -40,7 +71,7 @@ resp = requests.post(
 print(resp.status_code, resp.url)
 ```
 
-## Step 2 — A port scanner with sockets
+### Step 2 — A port scanner with sockets
 
 ```python
 import socket
@@ -64,7 +95,7 @@ if __name__ == "__main__":
 `connect_ex` returns `0` on success. This is a basic scanner; for speed use
 `concurrent.futures` or `asyncio`.
 
-## Step 3 — Fuzz an endpoint
+### Step 3 — Fuzz an endpoint
 
 ```python
 import requests
@@ -88,7 +119,7 @@ for word in words:
         print(f"{url} -> {resp.status_code}")
 ```
 
-## Step 4 — Parse JSON responses
+### Step 4 — Parse JSON responses
 
 ```python
 import requests
@@ -105,7 +136,7 @@ if resp.headers.get("content-type", "").startswith("application/json"):
     data = resp.json()
 ```
 
-## Step 5 — Handle errors and rate limits
+### Step 5 — Handle errors and rate limits
 
 ```python
 import requests
@@ -123,7 +154,7 @@ for i in range(10):
 `requests.RequestException` catches timeouts, connection errors and HTTP errors.
 Add `time.sleep` to avoid hammering the target.
 
-## Step 6 — Use argparse for arguments
+### Step 6 — Use argparse for arguments
 
 ```python
 import argparse
@@ -152,7 +183,7 @@ python3 script.py http://target.local/api/users/1
 python3 script.py http://target.local/login --method POST --data "username=admin&password=password"
 ```
 
-## Step 7 — A practical fuzzer
+### Step 7 — A practical fuzzer
 
 ```python
 import argparse
@@ -182,7 +213,17 @@ Run it:
 python3 fuzzer.py http://target.local wordlist.txt
 ```
 
-## Common mistakes
+## Master — Advanced edge cases, chaining and defense
+
+Experienced automation separates collection from analysis. They keep raw responses in a timestamped folder, write structured JSON with status, length, headers and timing, and compare against a baseline. They use concurrent.futures or asyncio with bounded workers, retries with backoff and a clear rate limit. They never hardcode credentials: they read them from environment variables or a file and redact logs. They know when to stop writing custom code and use a proven tool such as ffuf, sqlmap or Nmap.
+
+### Defense and remediation
+
+- Set timeouts on every call and handle exceptions instead of letting the script crash or hang.
+- Bound concurrency and add delays; test against your own lab before any authorised target.
+- Keep credentials out of source code and logs, and save only the data you need.
+
+### Common mistakes
 
 - Not setting a timeout, so a script hangs forever.
 - Printing the entire response body and flooding your terminal.
@@ -190,7 +231,7 @@ python3 fuzzer.py http://target.local wordlist.txt
 - Hardcoding credentials in the script.
 - Running a fuzzer against a production site without permission.
 
-## Practice lab
+### Practice lab
 
 1. Write a script that fetches `http://target.local/` and prints the status
    code and first 200 characters.
@@ -199,7 +240,7 @@ python3 fuzzer.py http://target.local wordlist.txt
 4. Add `argparse` so the script takes the target as an argument.
 5. Add error handling and a 0.5-second delay between requests.
 
-## Further reading
+### Further reading
 
 - `requests` documentation — https://requests.readthedocs.io/
 - Python `socket` module — `man socket` or docs.python.org
